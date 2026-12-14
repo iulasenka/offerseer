@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reconnect Gmail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="dialog" aria-modal="true" aria-labelledby="rg-title" style="width: 600px; box-sizing: border-box; background: #fff; border-radius: 14px; border: 1px solid #E2E5EC; box-shadow: 0 12px 40px rgba(20,23,31,0.18); padding: 24px 26px; display: flex; flex-direction: column; gap: 16px; font-family: Inter, system-ui, sans-serif; color: #14171F">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<h2 id="rg-title" style="margin: 0; font: 600 21px 'Space Grotesk', sans-serif">Reconnect Gmail</h2>
+<button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border: 0; background: #F4F5F8; border-radius: 8px; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+
+<div style="background: #FBF1E8; border: 1px solid #F0CDB0; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.55">
+<strong>Google stopped accepting OfferSeer's app password</strong> on 12 Dec at 08:14. This usually means you changed your Google password (which removes all app passwords) or deleted the OfferSeer app password.
+</div>
+
+<div style="font-size: 14px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline">
+<span><span style="color: #5A6172">Account</span> <strong>your.name@gmail.com</strong></span>
+<a href="#" style="font-size: 13px; color: #2457C5">Use a different account</a>
+</div>
+
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.5">
+<li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; border-radius: 13px; background: #EEF3FC; color: #1A3F94; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">1</span><div>Create a new app password named "OfferSeer – Workstation".<div style="margin-top: 2px"><a href="#" style="color: #2457C5">Open Google app passwords ↗</a></div></div></li>
+<li style="display: flex; gap: 12px"><span style="width: 26px; height: 26px; border-radius: 13px; background: #EEF3FC; color: #1A3F94; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none">2</span><div style="flex: 1"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">New app password
+<input type="password" placeholder="xxxx xxxx xxxx xxxx" style="min-height: 44px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 12px; font: 15px Inter, sans-serif; letter-spacing: 2px; box-sizing: border-box"></label></div></li>
+</ol>
+
+<div style="font-size: 13px; color: #3A4152; line-height: 1.55; background: #F4F5F8; border-radius: 10px; padding: 12px 14px">
+<strong>Nothing is lost.</strong> Once reconnected, OfferSeer picks up from the last email it saw (12 Dec, 08:02) and imports everything since, without duplicates.<br>
+This fixes Gmail on this workstation. The Surface keeps its own app password.
+</div>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" onClick="{{ close }}" style="min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #2457C5; background: #2457C5; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">Reconnect and catch up</button>
+<button type="button" onClick="{{ close }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #CDD2DC; background: #fff; color: #14171F; font: 600 14px Inter, sans-serif; cursor: pointer">Later</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"$preview":{"width":600,"height":600}}'>
+class Component extends DCLogic {
+renderVals() {
+return { close: this.props.onClose || (() => {}) };
+}
+}
+</script>
+</body>
+</html>

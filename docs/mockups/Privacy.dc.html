@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OfferSeer — Privacy and AI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14171F;background:#F4F5F8}
+a{color:#2457C5}a:hover{color:#1A3F94}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:8px;color:#C9CDD8;text-decoration:none;font-size:14px}
+.nav a:hover{background:#262B37;color:#fff}
+.nav a.on{background:#2E3546;color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid #E2E5EC;border-radius:12px;padding:20px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#5A6172;font-size:12px;padding:8px 10px;border-bottom:1px solid #E2E5EC}
+.t td{padding:11px 10px;border-bottom:1px solid #EEF0F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;text-decoration:none;border:1px solid #CDD2DC;background:#fff;color:#14171F;cursor:pointer;box-sizing:border-box}
+.btn.p{background:#2457C5;border-color:#2457C5;color:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Main" style="flex: 1 1 220px; background: #14171F; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="padding: 4px 12px 20px">
+<div style="font: 700 21px 'Space Grotesk', sans-serif; color: #fff">OfferSeer</div>
+<div style="font-size: 12px; color: #9AA1B2; margin-top: 4px">Private · stored on this device</div>
+</div>
+<a href="Main.dc.html">Dashboard</a>
+<a href="Applications.dc.html">Applications <span style="font-size: 12px; color: #9AA1B2">64</span></a>
+<a href="Review.dc.html">Review queue <span style="font-size: 12px; background: #B4530B; color: #fff; border-radius: 10px; padding: 1px 8px">5</span></a>
+<a href="Documents.dc.html">Documents</a>
+<a href="Interview.dc.html">Interviews</a>
+<a href="Gaps.dc.html">Skill gaps</a>
+<a href="Sync.dc.html">Connections</a>
+<a class="on" href="Privacy.dc.html">Privacy &amp; AI</a>
+<div style="margin-top: auto; background: #1E2330; border-radius: 10px; padding: 14px; font-size: 12px; color: #C9CDD8; line-height: 1.5">
+<div style="color: #fff; font-weight: 600; font-size: 13px">Workstation</div>
+<div>Active device · synced 2 min ago</div>
+<div>Local AI: 2 jobs running</div>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1180px; display: flex; flex-direction: column; gap: 20px">
+<div>
+<h1 style="margin: 0; font: 600 32px 'Space Grotesk', sans-serif">Privacy &amp; AI</h1>
+<p style="margin: 6px 0 0; color: #5A6172; font-size: 14px">What stays on your devices, and the only ways anything ever leaves them.</p>
+</div>
+
+<section class="card" aria-labelledby="wd">
+<h2 id="wd" style="margin: 0 0 12px; font-size: 16px">Where your data goes</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width: 24%">Place</th><th scope="col" style="width: 52%">What's there</th><th scope="col" style="width: 24%">Controlled in</th></tr></thead>
+<tbody>
+<tr><td style="font-weight: 600">This computer</td><td>Everything: emails, files, transcripts, analysis (2.4 GB)</td><td>Your data, below</td></tr>
+<tr><td style="font-weight: 600">Your OneDrive</td><td>Encrypted copies only, for switching devices and backups. Microsoft can't read them.</td><td><a href="Sync.dc.html">Connections</a></td></tr>
+<tr><td style="font-weight: 600">Cloud AI</td><td>Only text you approve, one request at a time, with names and companies hidden</td><td>Cloud AI, below</td></tr>
+<tr><td style="font-weight: 600">Anywhere else</td><td>Nothing. No telemetry, no analytics, no OfferSeer servers.</td><td>—</td></tr>
+</tbody>
+</table>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<section class="card" aria-labelledby="la" style="font-size: 14px; line-height: 1.6">
+<h2 id="la" style="margin: 0 0 8px; font-size: 16px">Local AI</h2>
+<div><strong>Workstation:</strong> running on the graphics card · transcription and analysis models installed</div>
+<div><strong>Surface:</strong> no local AI; its jobs wait for the workstation (2 waiting now)</div>
+<div style="color: #5A6172; margin-top: 6px">Everything the app analyzes is analyzed here unless you send it to cloud AI yourself.</div>
+</section>
+<section class="card" aria-labelledby="yd" style="font-size: 14px; line-height: 1.6">
+<h2 id="yd" style="margin: 0 0 8px; font-size: 16px">Your data</h2>
+<div>Data folder: ~/.local/share/offerseer · 2.4 GB (1.9 GB recordings)</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px"><button class="btn" type="button">Export everything</button><button class="btn" type="button">Remove recordings older than…</button><button class="btn" type="button" style="color: #8C2525">Delete all data…</button></div>
+</section>
+</div>
+<section class="card" aria-labelledby="c" style="display: flex; flex-direction: column; gap: 14px; font-size: 14px">
+<div>
+<h2 id="c" style="margin: 0 0 4px; font-size: 16px">Cloud AI</h2>
+<p style="margin: 0; font-size: 13px; color: #5A6172; line-height: 1.5">Used only when you press a "with cloud AI" button on an interview, job description or skill gap. You see exactly what will be sent each time.</p>
+</div>
+<label style="display: flex; gap: 10px; align-items: center; font-weight: 600"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0">Allow cloud AI requests (asks every time)</label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; font-size: 13px; line-height: 1.5">
+<div><div style="font-size: 12px; font-weight: 600; color: #5A6172">PROVIDER</div>Claude (Anthropic API)<br>Your key: saved in the system keychain · <a href="#">Replace</a></div>
+<div><div style="font-size: 12px; font-weight: 600; color: #5A6172">SPENDING</div>$0.48 this month<br>Limit: $5 / month · <a href="#">Change</a></div>
+</div>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px">
+<legend style="font-size: 12px; font-weight: 600; color: #5A6172; margin-bottom: 8px">ALWAYS HIDE BEFORE SENDING</legend>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0">People's names</label>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0">Company names</label>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0">Emails and phone numbers</label>
+<label style="display: flex; gap: 8px; align-items: center"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0">Salary figures</label>
+</fieldset>
+<p style="margin: 0; font-size: 13px; color: #5A6172">Never sent: audio or video, whole email threads, other applications' data.</p>
+</section>
+</div>
+
+<section class="card" aria-labelledby="l" style="overflow-x: auto">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 12px">
+<h2 id="l" style="margin: 0; font-size: 16px">Cloud AI log</h2>
+<span style="font-size: 13px; color: #5A6172">Every request, what it was about, and where its result went</span>
+</div>
+<table class="t" style="min-width: 860px">
+<thead><tr><th scope="col" style="width: 12%">When</th><th scope="col" style="width: 28%">About</th><th scope="col" style="width: 22%">Request</th><th scope="col" style="width: 18%">Hidden</th><th scope="col" style="width: 20%">Result</th></tr></thead>
+<tbody>
+<tr><td>3 Dec<div style="font-size: 12px; color: #5A6172">Workstation</div></td><td><a href="Applications.dc.html" style="font-weight: 600">Fernway — Product Analyst</a><div style="font-size: 13px"><a href="Interview.dc.html">Interview 1 transcript</a></div></td><td>Score every answer · 5,900 words · $0.17</td><td>3 names, 2 companies</td><td><a href="Interview.dc.html">Scores and rewrites</a><div style="font-size: 13px"><a href="#">View sent text</a></div></td></tr>
+<tr><td>18 Nov<div style="font-size: 12px; color: #5A6172">Workstation</div></td><td><span style="font-weight: 600">All applications</span><div style="font-size: 13px"><a href="Gaps.dc.html">Skill gap summary</a> (counts only, no documents)</div></td><td>Write a coaching plan · 1,200 words · $0.04</td><td>No names or companies included</td><td><a href="Gaps.dc.html">Coaching plan v1</a><div style="font-size: 13px"><a href="#">View sent text</a></div></td></tr>
+<tr><td>2 Nov<div style="font-size: 12px; color: #5A6172">Surface</div></td><td><a href="Applications.dc.html" style="font-weight: 600">Quarry Health — Analytics Lead</a><div style="font-size: 13px"><a href="Documents.dc.html">Job description snapshot</a></div></td><td>Extract skills now (workstation was off) · 900 words · $0.02</td><td>Nothing (public posting)</td><td><a href="Gaps.dc.html">12 skills added</a><div style="font-size: 13px"><a href="#">View sent text</a></div></td></tr>
+</tbody>
+</table>
+</section>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in to Microsoft again</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="dialog" aria-modal="true" aria-labelledby="rm-title" style="width: 600px; box-sizing: border-box; background: #fff; border-radius: 14px; border: 1px solid #E2E5EC; box-shadow: 0 12px 40px rgba(20,23,31,0.18); padding: 24px 26px; display: flex; flex-direction: column; gap: 16px; font-family: Inter, system-ui, sans-serif; color: #14171F">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<h2 id="rm-title" style="margin: 0; font: 600 21px 'Space Grotesk', sans-serif">Sign in to Microsoft again</h2>
+<button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border: 0; background: #F4F5F8; border-radius: 8px; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+
+<sc-if value="{{ isIdle }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="background: #FBF1E8; border: 1px solid #F0CDB0; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.55">
+<strong>Microsoft asked you to sign in again</strong> on 3 Dec. This happens after a password change, a security check, or a long time without signing in.
+</div>
+<div style="font-size: 14px; line-height: 1.6">
+<div style="font-size: 12px; font-weight: 600; color: #5A6172">ONE SIGN-IN FIXES ALL OF THESE</div>
+<ul style="margin: 4px 0 0; padding-left: 18px">
+<li>OneDrive files: recordings, notes, resumes</li>
+<li>OneNote notebook "Job search 2026"</li>
+<li>Switching between this workstation and the Surface</li>
+<li>Nightly encrypted backup (last one: 3 Dec)</li>
+</ul>
+</div>
+<div style="background: #F4F5F8; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.55">
+Sign in with the same account, <strong>your.name@outlook.com</strong>. Your encrypted device sync and backups live in that account. Your browser opens Microsoft's sign-in page; OfferSeer never sees your password.
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" onClick="{{ start }}" style="min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #2457C5; background: #2457C5; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">Sign in with Microsoft</button>
+<button type="button" onClick="{{ close }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #CDD2DC; background: #fff; color: #14171F; font: 600 14px Inter, sans-serif; cursor: pointer">Later</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isWaiting }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px; align-items: flex-start">
+<div style="display: flex; gap: 14px; align-items: center">
+<div aria-hidden="true" style="width: 36px; height: 36px; border-radius: 18px; border: 4px solid #DCE6FA; border-top-color: #2457C5; box-sizing: border-box; flex: none"></div>
+<div style="font-size: 15px; line-height: 1.5"><strong>Finish signing in in your browser.</strong><div style="color: #5A6172; font-size: 14px">This window updates by itself when you're done.</div></div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #CDD2DC; background: #fff; color: #14171F; font: 600 14px Inter, sans-serif; cursor: pointer">Open browser again</button>
+<button type="button" onClick="{{ reset }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #CDD2DC; background: #fff; color: #14171F; font: 600 14px Inter, sans-serif; cursor: pointer">Cancel</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 14px; align-items: center">
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #E1F1E7; display: flex; align-items: center; justify-content: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#17603A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"></path></svg></span>
+<div style="font-size: 15px; line-height: 1.5"><strong>Signed in as your.name@outlook.com</strong><div style="color: #5A6172; font-size: 14px">Catching up: 3 new files in OneDrive, 2 OneNote pages, backup running now.</div></div>
+</div>
+<div style="font-size: 13px; color: #3A4152; background: #F4F5F8; border-radius: 10px; padding: 12px 14px; line-height: 1.55">If you had signed in with a different account, OfferSeer would stop here and ask, because that account has no OfferSeer sync data or backups.</div>
+<button type="button" onClick="{{ close }}" style="align-self: flex-start; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #2457C5; background: #2457C5; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">Done</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"$preview":{"width":600,"height":620}}'>
+class Component extends DCLogic {
+componentWillUnmount() { clearTimeout(this.t); }
+renderVals() {
+const stage = (this.state && this.state.stage) || 'idle';
+return {
+isIdle: stage === 'idle',
+isWaiting: stage === 'waiting',
+isDone: stage === 'done',
+start: () => { this.setState({ stage: 'waiting' }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ stage: 'done' }), 2500); },
+reset: () => { clearTimeout(this.t); this.setState({ stage: 'idle' }); },
+close: this.props.onClose || (() => { clearTimeout(this.t); this.setState({ stage: 'idle' }); })
+};
+}
+}
+</script>
+</body>
+</html>

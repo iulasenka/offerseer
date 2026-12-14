@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OfferSeer — Applications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14171F;background:#F4F5F8}
+a{color:#2457C5}a:hover{color:#1A3F94}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:8px;color:#C9CDD8;text-decoration:none;font-size:14px}
+.nav a:hover{background:#262B37;color:#fff}
+.nav a.on{background:#2E3546;color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid #E2E5EC;border-radius:12px;padding:20px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#5A6172;font-size:12px;padding:8px 10px;border-bottom:1px solid #E2E5EC}
+.t td{padding:11px 10px;border-bottom:1px solid #EEF0F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;text-decoration:none;border:1px solid #CDD2DC;background:#fff;color:#14171F;cursor:pointer;box-sizing:border-box}
+.btn.p{background:#2457C5;border-color:#2457C5;color:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Main" style="flex: 1 1 220px; background: #14171F; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="padding: 4px 12px 20px">
+<div style="font: 700 21px 'Space Grotesk', sans-serif; color: #fff">OfferSeer</div>
+<div style="font-size: 12px; color: #9AA1B2; margin-top: 4px">Private · stored on this device</div>
+</div>
+<a href="Main.dc.html">Dashboard</a>
+<a class="on" href="Applications.dc.html">Applications <span style="font-size: 12px; color: #9AA1B2">64</span></a>
+<a href="Review.dc.html">Review queue <span style="font-size: 12px; background: #B4530B; color: #fff; border-radius: 10px; padding: 1px 8px">5</span></a>
+<a href="Documents.dc.html">Documents</a>
+<a href="Interview.dc.html">Interviews</a>
+<a href="Gaps.dc.html">Skill gaps</a>
+<a href="Sync.dc.html">Connections</a>
+<a href="Privacy.dc.html">Privacy &amp; AI</a>
+<div style="margin-top: auto; background: #1E2330; border-radius: 10px; padding: 14px; font-size: 12px; color: #C9CDD8; line-height: 1.5">
+<div style="color: #fff; font-weight: 600; font-size: 13px">Workstation</div>
+<div>Active device · synced 2 min ago</div>
+<div>Local AI: 2 jobs running</div>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1280px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+<div>
+<h1 style="margin: 0; font: 600 32px 'Space Grotesk', sans-serif">Applications</h1>
+<p style="margin: 6px 0 0; color: #5A6172; font-size: 14px">70 in total: 64 applied, 3 saved, 2 recruiter approaches, 1 not pursued</p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button class="btn" type="button">Export CSV</button>
+<button class="btn p" type="button">+ Add application</button>
+</div>
+</div>
+
+<section class="card" aria-label="Pipeline: filter by stage" style="display: flex; flex-direction: column; gap: 14px; padding: 18px 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: baseline; gap: 10px"><h2 style="margin: 0; font-size: 16px">Pipeline</h2><span style="font-size: 13px; color: #5A6172">Click a stage to filter the list</span></div>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+<span style="font-size: 12px; color: #5A6172">Filter by</span>
+<div role="group" aria-label="Filter mode" style="display: inline-flex; border: 1px solid #CDD2DC; border-radius: 8px; overflow: hidden">
+<sc-if value="{{ modeNow }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="true" style="min-height: 36px; padding: 0 12px; border: 0; background: #14171F; color: #fff; font: 600 13px Inter, sans-serif">In this stage now</button><button type="button" aria-pressed="false" onClick="{{ setReached }}" style="min-height: 36px; padding: 0 12px; border: 0; background: #fff; color: #14171F; font: 500 13px Inter, sans-serif; cursor: pointer">Reached this stage</button></sc-if>
+<sc-if value="{{ modeReached }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="false" onClick="{{ setNow }}" style="min-height: 36px; padding: 0 12px; border: 0; background: #fff; color: #14171F; font: 500 13px Inter, sans-serif; cursor: pointer">In this stage now</button><button type="button" aria-pressed="true" style="min-height: 36px; padding: 0 12px; border: 0; background: #14171F; color: #fff; font: 600 13px Inter, sans-serif">Reached this stage</button></sc-if>
+</div>
+<button type="button" onClick="{{ pickAll }}" style="min-height: 36px; padding: 0 12px; border: 1px solid #CDD2DC; border-radius: 8px; background: #fff; font: 600 13px Inter, sans-serif; cursor: pointer">All 70</button>
+</div>
+</div>
+
+<div style="display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap">
+<div style="flex: 0 0 140px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 0 14px 10px 0; border-right: 1px solid #E2E5EC">
+<div style="font-size: 12px; font-weight: 600; color: #5A6172; letter-spacing: 0.04em">BEFORE APPLYING</div>
+<sc-for list="{{ startChips }}" as="c" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{ c.pressed }}" onClick="{{ c.toggle }}" style="{{ c.style }}"><span aria-hidden="true" style="{{ c.dotStyle }}"></span>{{ c.name }} <b>{{ c.count }}</b></button>
+</sc-for>
+</div>
+<div style="flex: 1 1 760px; min-width: 0; overflow-x: auto">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(108px, 1fr)); align-items: end; min-width: 760px">
+<sc-for list="{{ funnel }}" as="s" hint-placeholder-count="7">
+<button type="button" aria-pressed="{{ s.pressed }}" aria-label="{{ s.aria }}" onClick="{{ s.toggle }}" style="{{ s.btnStyle }}">
+<span aria-hidden="true" style="display: block; {{ s.shapeStyle }}"></span>
+<span style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: #14171F; margin-top: 10px; white-space: nowrap"><span aria-hidden="true" style="{{ s.dotStyle }}"></span>{{ s.name }}</span>
+<span style="display: block; font: 600 24px 'Space Grotesk', sans-serif; color: #14171F; line-height: 1.1">{{ s.now }}</span>
+<span style="display: block; font-size: 12px; color: #5A6172; white-space: nowrap">now · reached {{ s.reached }} · {{ s.pct }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; border-top: 1px solid #E2E5EC; padding-top: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; font-weight: 600; color: #8A3E07; letter-spacing: 0.04em; margin-right: 4px">PAUSED · {{ gPausedCount }}</span><sc-for list="{{ pausedChips }}" as="c" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{ c.pressed }}" onClick="{{ c.toggle }}" style="{{ c.style }}"><span aria-hidden="true" style="{{ c.dotStyle }}"></span>{{ c.name }} <b>{{ c.count }}</b></button>
+</sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; font-weight: 600; color: #3A4152; letter-spacing: 0.04em; margin-right: 4px">CLOSED · {{ gClosedCount }}</span><sc-for list="{{ closedChips }}" as="c" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{ c.pressed }}" onClick="{{ c.toggle }}" style="{{ c.style }}"><span aria-hidden="true" style="{{ c.dotStyle }}"></span>{{ c.name }} <b>{{ c.count }}</b></button>
+</sc-for></div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6172">Search
+<input type="search" placeholder="Company, role, person…" style="min-height: 40px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 12px; font: 14px Inter, sans-serif; box-sizing: border-box"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6172">Channel
+<select value="{{ channelValue }}" onChange="{{ setChannel }}" style="min-height: 40px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option value="all">All channels</option><option value="Referral">Referral</option><option value="Recruiter">Recruiter</option><option value="Cold apply">Cold apply</option><option value="Job board">Job board</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6172">Base resume
+<select style="min-height: 40px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>All</option><option>Product analytics</option><option>BI &amp; reporting</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6172">Applied
+<select style="min-height: 40px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>Any time</option><option>Last 7 days</option><option>Last 30 days</option><option>Custom…</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5A6172">Role type
+<select style="min-height: 40px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>All</option><option>Product analyst</option><option>Data analyst</option><option>BI</option><option>Lead / manager</option></select></label>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="font-size: 12px; color: #5A6172">Show only</span>
+<sc-for list="{{ flags }}" as="f" hint-placeholder-count="3">
+<sc-if value="{{ f.on }}" hint-placeholder-val="{{ false }}"><button type="button" aria-pressed="true" onClick="{{ f.toggle }}" style="min-height: 36px; padding: 0 12px; border-radius: 18px; font: 500 13px Inter, sans-serif; cursor: pointer; border: 1px solid #14171F; background: #14171F; color: #FFFFFF">{{ f.name }} · {{ f.count }}</button></sc-if>
+<sc-if value="{{ f.off }}" hint-placeholder-val="{{ true }}"><button type="button" aria-pressed="false" onClick="{{ f.toggle }}" style="min-height: 36px; padding: 0 12px; border-radius: 18px; font: 500 13px Inter, sans-serif; cursor: pointer; border: 1px solid #CDD2DC; background: #FFFFFF; color: #14171F">{{ f.name }} · {{ f.count }}</button></sc-if>
+</sc-for>
+<span style="flex: 1"></span>
+<span role="status" style="font-size: 14px"><strong>{{ matchCount }}</strong> <span style="color: #5A6172">{{ matchText }}</span></span>
+<button type="button" onClick="{{ clearAll }}" style="min-height: 36px; border: 0; background: none; color: #2457C5; font: 600 13px Inter, sans-serif; cursor: pointer">Clear filters</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 3 1 560px; padding: 8px 12px; overflow-x: auto" aria-label="Application list">
+<table class="t" style="min-width: 600px">
+<thead><tr><th scope="col" style="width: 34%">Company · role</th><th scope="col" style="width: 15%">Channel</th><th scope="col" style="width: 19%">Stage</th><th scope="col" style="width: 15%">Last activity</th><th scope="col" style="width: 17%">Resume · changed</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<tr><td><div style="font-weight: 600">{{ r.company }} <span style="font-weight: 400; color: #5A6172">{{ r.via }}</span></div><div style="color: #5A6172; font-size: 13px">{{ r.role }}</div><div style="color: #8A3E07; font-size: 12px; font-weight: 600">{{ r.flagText }}</div></td><td>{{ r.channel }}</td><td><span style="{{ r.chipStyle }}"><span aria-hidden="true" style="{{ r.dotStyle }}"></span>{{ r.stage }}</span></td><td>{{ r.last }}</td><td>{{ r.resume }}<div style="font-size: 12px; color: #5A6172">{{ r.resumeSub }}</div></td></tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><p style="margin: 16px 8px; font-size: 14px; color: #5A6172">No sample rows for this filter in the mockup. The real list would show all matching applications.</p></sc-if>
+</section>
+
+<aside class="card" style="flex: 2 1 380px; display: flex; flex-direction: column; gap: 18px" aria-label="Application detail">
+<div>
+<div style="font-size: 12px; color: #5A6172">Referral from Dana K. · applied 28 Oct</div>
+<h2 style="margin: 4px 0 0; font: 600 22px 'Space Grotesk', sans-serif">Brightloom — Senior Product Analyst</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px"><span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #6990DC; flex: none"></span>Applied</span><span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #4F7FDA; flex: none"></span>Acknowledged</span><span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #3268CF; flex: none"></span>Screening</span><span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #2457C5; flex: none"></span>Interviewing · round 2</span><span style="display: inline-flex; align-items: center; gap: 6px; border: 1px dashed #9AA1B2; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 500; color: #5A6172; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; border: 2px solid #1B459E; box-sizing: border-box; flex: none"></span>Final round</span><span style="display: inline-flex; align-items: center; gap: 6px; border: 1px dashed #9AA1B2; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 500; color: #5A6172; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; border: 2px solid #123172; box-sizing: border-box; flex: none"></span>Offer</span></div>
+</div>
+
+<div>
+<h3 style="margin: 0 0 8px; font-size: 14px">Timeline</h3>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<li style="display: grid; grid-template-columns: 64px 1fr; gap: 8px"><span style="color: #5A6172">Today</span><span>Interview 2 recording transcribed · <a href="Interview.dc.html">Review</a> <span style="color: #5A6172">(OneDrive)</span></span></li>
+<li style="display: grid; grid-template-columns: 64px 1fr; gap: 8px"><span style="color: #5A6172">9 Dec</span><span>Recruiter: "Team liked your product sense; wants more depth on experiments." <span style="color: #B4530B; font-weight: 600">Feedback</span> <span style="color: #5A6172">(Gmail)</span></span></li>
+<li style="display: grid; grid-template-columns: 64px 1fr; gap: 8px"><span style="color: #5A6172">2 Dec</span><span>Interview 1 with hiring manager <span style="color: #5A6172">(Gmail · calendar invite)</span></span></li>
+<li style="display: grid; grid-template-columns: 64px 1fr; gap: 8px"><span style="color: #5A6172">6 Nov</span><span>Recruiter screen scheduled <span style="color: #5A6172">(Gmail)</span></span></li>
+<li style="display: grid; grid-template-columns: 64px 1fr; gap: 8px"><span style="color: #5A6172">28 Oct</span><span>Application received <span style="color: #5A6172">(Gmail · Greenhouse)</span></span></li>
+</ol>
+</div>
+
+<div>
+<h3 style="margin: 0 0 8px; font-size: 14px">What you sent</h3>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<div style="border: 1px solid #E2E5EC; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px"><span><strong>Resume</strong>, tailored from "Product analytics" · 14% changed · JD coverage 60% → 85%</span><a href="Documents.dc.html" style="font-weight: 600; flex: none">See changes</a></div>
+<div style="border: 1px solid #E2E5EC; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px"><span><strong>Cover letter</strong>, from template "General analytics"</span><a href="Documents.dc.html" style="font-weight: 600; flex: none">Open</a></div>
+</div>
+</div>
+
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px"><h3 style="margin: 0; font-size: 14px">Interviews</h3><a href="Interview.dc.html" style="font-size: 13px">All interviews</a></div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<a href="Interview.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #F0CDB0; background: #FBF1E8; border-radius: 8px; padding: 8px 10px; text-decoration: none; color: #14171F"><span><strong>Interview 2</strong> · 12 Dec · recording, 9 questions · <span style="color: #8A3E07; font-weight: 600">2 weak answers</span></span><span style="color: #2457C5; font-weight: 600; flex: none">Review</span></a>
+<a href="Interview.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #E2E5EC; border-radius: 8px; padding: 8px 10px; text-decoration: none; color: #14171F"><span><strong>Interview 1</strong> · 2 Dec · your notes only · all OK</span><span style="color: #2457C5; font-weight: 600; flex: none">Open</span></a>
+<a href="Interview.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #E2E5EC; border-radius: 8px; padding: 8px 10px; text-decoration: none; color: #14171F"><span><strong>Recruiter screen</strong> · 6 Nov · Teams transcript</span><span style="color: #2457C5; font-weight: 600; flex: none">Open</span></a>
+</div>
+</div>
+
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px"><h3 style="margin: 0; font-size: 14px">Skill gaps for this job</h3><span style="font-size: 13px; color: #5A6172">JD coverage 85% (tailored)</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<a href="Gaps.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #E2E5EC; border-radius: 8px; padding: 8px 10px; text-decoration: none; color: #14171F"><span><strong>A/B test design</strong> · must-have · weak in Interview 2 and in feedback · <span style="color: #8A3E07; font-weight: 600">High</span></span><span style="color: #2457C5; font-weight: 600; flex: none">In plan, 2/5</span></a>
+<a href="Gaps.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #E2E5EC; border-radius: 8px; padding: 8px 10px; text-decoration: none; color: #14171F"><span><strong>dbt</strong> · must-have · not on your resume · <span style="color: #8A3E07; font-weight: 600">High</span></span><span style="color: #2457C5; font-weight: 600; flex: none">Add to plan</span></a>
+<a href="Gaps.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #E2E5EC; border-radius: 8px; padding: 8px 10px; text-decoration: none; color: #14171F"><span><strong>Looker</strong> · nice-to-have · not on your resume · Low</span><span style="color: #2457C5; font-weight: 600; flex: none">See gap</span></a>
+</div>
+</div>
+
+<div style="font-size: 13px; line-height: 1.5">
+<h3 style="margin: 0 0 6px; font-size: 14px">Insights</h3>
+<div>Salary band from Dana: [RANGE] · team of 6 · uses Looker + dbt</div>
+<button class="btn" type="button" style="margin-top: 8px">+ Add note</button>
+</div>
+</aside>
+</div>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+renderVals() {
+const STAGE_FILL = {"Saved": "#6A4BB8", "Approached": "#6A4BB8", "Applied": "#6990DC", "Acknowledged": "#4F7FDA", "Screening": "#3268CF", "Interviewing": "#2457C5", "Final round": "#1B459E", "Offer": "#123172", "Accepted": "#17803D", "On hold": "#B5600D", "Ghosted": "#B5600D", "Rejected": "#5F6779", "Withdrawn": "#5F6779", "Position closed": "#5F6779", "Not pursued": "#5F6779"};
+const STAGE_TINT = {"start": "#F1EDFA", "active": "#EAF0FC", "success": "#E1F1E7", "paused": "#FBEFE3", "closed": "#EEF0F4"};
+const STAGE_BORDER = {"start": "1px solid #F1EDFA", "active": "1px solid #EAF0FC", "success": "1px solid #E1F1E7", "paused": "1px dashed #B5600D", "closed": "1px solid #EEF0F4"};
+const STAGE_GROUP = {"Saved": "start", "Approached": "start", "Applied": "active", "Acknowledged": "active", "Screening": "active", "Interviewing": "active", "Final round": "active", "Offer": "active", "Accepted": "success", "On hold": "paused", "Ghosted": "paused", "Rejected": "closed", "Withdrawn": "closed", "Position closed": "closed", "Not pursued": "closed"};
+const st = this.state || {};
+const sel = st.sel || [];
+const flagsOn = st.flags || [];
+const channel = st.channel || 'all';
+const mode = st.mode || 'now';
+const groups = {
+  start: ['Saved', 'Approached'],
+  paused: ['On hold', 'Ghosted'],
+  closed: ['Rejected', 'Withdrawn', 'Position closed', 'Not pursued'],
+  funnel: ['Applied', 'Acknowledged', 'Screening', 'Interviewing', 'Final round', 'Offer', 'Accepted']
+};
+const counts = { 'Saved': 3, 'Approached': 2, 'Applied': 14, 'Acknowledged': 4, 'Screening': 1, 'Interviewing': 1, 'Final round': 0, 'Offer': 1,
+  'On hold': 1, 'Ghosted': 29, 'Accepted': 0, 'Rejected': 11, 'Withdrawn': 1, 'Position closed': 1, 'Not pursued': 1 };
+const groupOf = {};
+Object.keys(groups).forEach(g => groups[g].forEach(s => { groupOf[s] = g; }));
+const set = (patch) => this.setState(Object.assign({}, st, patch));
+const toggle = (name) => set({ sel: sel.includes(name) ? sel.filter(x => x !== name) : sel.concat([name]) });
+const dot = (name, hollow) => 'width: 8px; height: 8px; border-radius: 4px; flex: none; box-sizing: border-box; ' + (hollow ? 'border: 2px solid ' + STAGE_FILL[name] : 'background: ' + STAGE_FILL[name]);
+const chipBase = 'display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 10px; border-radius: 18px; font: 500 13px Inter, sans-serif; cursor: pointer; color: #14171F; ';
+const chips = (g) => groups[g].map(name => {
+  const on = sel.includes(name), zero = counts[name] === 0;
+  const grp = STAGE_GROUP[name];
+  return {
+    name: name, count: counts[name], pressed: on ? 'true' : 'false',
+    style: chipBase + (on ? 'background: ' + STAGE_TINT[grp] + '; border: 2px solid ' + STAGE_FILL[name] + ';'
+                          : 'background: #FFFFFF; border: 1px ' + (zero ? 'dashed' : 'solid') + ' #CDD2DC;' + (zero ? ' color: #5A6172;' : '')),
+    dotStyle: dot(name, zero),
+    toggle: () => toggle(name)
+  };
+});
+const sum = (g) => groups[g].reduce((a, s) => a + counts[s], 0);
+const pick = (g) => () => set({ sel: groups[g].slice() });
+const all = [
+  { rank: 3, company: 'Brightloom', via: '', role: 'Senior Product Analyst', channel: 'Referral', stage: 'Interviewing', last: 'Today', resume: 'Product · 14%', resumeSub: 'tailored', interview: true, feedback: true, follow: false },
+  { rank: -1, company: 'Undisclosed client', via: 'via Talentbridge', role: 'Senior Analyst, fintech', channel: 'Recruiter', stage: 'Approached', last: 'Yesterday', resume: 'not sent yet', resumeSub: '', interview: false, feedback: false, follow: false },
+  { rank: -1, company: 'Northlake Bank', via: '', role: 'Analytics Manager', channel: '—', stage: 'Saved', last: 'Yesterday', resume: '—', resumeSub: '', interview: false, feedback: false, follow: false },
+  { rank: 2, company: 'Quarry Health', via: '', role: 'Analytics Lead', channel: 'Recruiter', stage: 'Screening', last: '2 days ago', resume: 'Product · 11%', resumeSub: 'tailored', interview: true, feedback: false, follow: false },
+  { rank: 1, company: 'Ostra Logistics', via: '', role: 'Data Analyst II', channel: 'Cold apply', stage: 'Acknowledged', last: '4 days ago', resume: 'Product · 3%', resumeSub: 'tailored', interview: false, feedback: false, follow: false },
+  { rank: 0, company: 'Kestrel Insurance', via: '', role: 'Reporting Analyst', channel: 'Job board', stage: 'Applied', last: '6 days ago', resume: 'BI · 0%', resumeSub: 'base as is', interview: false, feedback: false, follow: false },
+  { rank: 3, company: 'Vela Robotics', via: '', role: 'Data Analyst', channel: 'Recruiter', stage: 'On hold', last: '9 days ago', resume: 'Product · 6%', resumeSub: 'tailored', interview: true, feedback: false, follow: false },
+  { rank: 0, company: 'Fernway', via: '', role: 'Product Analyst', channel: 'Cold apply', stage: 'Applied', last: '12 days ago', resume: 'Product · 2%', resumeSub: 'tailored', interview: false, feedback: false, follow: true },
+  { rank: 3, company: 'Lumen Atlas', via: '', role: 'BI Developer', channel: 'Cold apply', stage: 'Rejected', last: '13 days ago', resume: 'BI · 0%', resumeSub: 'base as is', interview: true, feedback: true, follow: false },
+  { rank: -1, company: 'Marlow & Finch', via: '', role: 'Insights Analyst', channel: '—', stage: 'Not pursued', last: '2 weeks ago', resume: '—', resumeSub: '', interview: false, feedback: false, follow: false },
+  { rank: 5, company: 'Halden Labs', via: '', role: 'Senior Data Analyst', channel: 'Referral', stage: 'Offer', last: '3 weeks ago', resume: 'Product · 18%', resumeSub: 'tailored', interview: true, feedback: true, follow: false },
+  { rank: 2, company: 'Corvid Games', via: '', role: 'BI Analyst', channel: 'Cold apply', stage: 'Withdrawn', last: '3 weeks ago', resume: 'BI · 4%', resumeSub: 'tailored', interview: false, feedback: false, follow: false },
+  { rank: 1, company: 'Tidewater Energy', via: '', role: 'Data Analyst', channel: 'Job board', stage: 'Position closed', last: '4 weeks ago', resume: 'BI · 0%', resumeSub: 'base as is', interview: false, feedback: false, follow: false },
+  { rank: 0, company: 'Pinecrest Media', via: '', role: 'Marketing Analyst', channel: 'Job board', stage: 'Ghosted', last: '5 weeks ago', resume: 'BI · 0%', resumeSub: 'base as is', interview: false, feedback: false, follow: false }
+];
+const reachedCounts = { 'Applied': 64, 'Acknowledged': 41, 'Screening': 13, 'Interviewing': 9, 'Final round': 3, 'Offer': 1, 'Accepted': 0 };
+const funnelIdx = {};
+groups.funnel.forEach((s, i) => { funnelIdx[s] = i; });
+const H = 112;
+const hOf = (n) => Math.max(8, Math.round(Math.sqrt(n / 64) * H));
+const funnel = groups.funnel.map((name, i) => {
+  const next = groups.funnel[i + 1];
+  const h1 = hOf(reachedCounts[name]);
+  const h2 = next ? hOf(reachedCounts[next]) : Math.max(8, Math.round(h1 * 0.8));
+  const t1 = (H - h1) / 2, t2 = (H - h2) / 2;
+  const on = sel.includes(name);
+  const fill = STAGE_FILL[name];
+  const op = sel.length && !on ? '0.35' : '1';
+  return {
+    name: name, now: counts[name], reached: reachedCounts[name], dotStyle: dot(name, false),
+    pct: Math.round(reachedCounts[name] / 64 * 100) + '%',
+    pressed: on ? 'true' : 'false',
+    aria: name + ': ' + counts[name] + ' now, ' + reachedCounts[name] + ' reached',
+    toggle: () => toggle(name),
+    btnStyle: 'display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 8px 0 10px; border: 2px solid ' + (on ? STAGE_FILL[name] : 'transparent') + '; border-radius: 10px; background: ' + (on ? '#EEF3FC' : 'transparent') + '; cursor: pointer; font-family: Inter, sans-serif',
+    shapeStyle: 'width: 100%; height: ' + H + 'px; background: ' + fill + '; opacity: ' + op + '; clip-path: polygon(0 ' + t1 + 'px, 100% ' + t2 + 'px, 100% ' + (H - t2) + 'px, 0 ' + (H - t1) + 'px)'
+  };
+});
+const flagDefs = [
+  { key: 'follow', name: 'Follow-up due', count: 3 },
+  { key: 'interview', name: 'Has an interview', count: 7 },
+  { key: 'feedback', name: 'Has feedback', count: 5 }
+];
+const rows = all.filter(r =>
+  (sel.length === 0 || sel.some(s => (mode === 'reached' && funnelIdx[s] !== undefined) ? r.rank >= funnelIdx[s] : r.stage === s)) &&
+  (channel === 'all' || r.channel === channel) &&
+  flagsOn.every(k => r[k])
+).map(r => {
+  const g = groupOf[r.stage];
+  const notes = [];
+  if (r.follow) notes.push('Follow-up due');
+  return Object.assign({}, r, {
+    isStart: g === 'start', isActive: g === 'funnel' && r.stage !== 'Accepted',
+    isPaused: g === 'paused', isClosed: g === 'closed', isSuccess: r.stage === 'Accepted',
+    flagText: notes.join(' · '),
+    chipStyle: 'display: inline-flex; align-items: center; gap: 6px; background: ' + STAGE_TINT[STAGE_GROUP[r.stage]] + '; border: ' + STAGE_BORDER[STAGE_GROUP[r.stage]] + '; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap',
+    dotStyle: dot(r.stage, false)
+  });
+});
+const match = sel.length === 0 ? 70 : sel.reduce((a, s) => a + ((mode === 'reached' && reachedCounts[s] !== undefined) ? reachedCounts[s] : counts[s]), 0);
+const filtered = sel.length > 0 || channel !== 'all' || flagsOn.length > 0;
+return {
+  gStartTitle: 'STARTING', gStartCount: sum('start'), startChips: chips('start'), pickStart: pick('start'),
+  funnel: funnel, modeNow: mode === 'now', modeReached: mode === 'reached',
+  setNow: () => set({ mode: 'now' }), setReached: () => set({ mode: 'reached' }),
+  gPausedTitle: 'PAUSED', gPausedCount: sum('paused'), pausedChips: chips('paused'), pickPaused: pick('paused'),
+  gClosedTitle: 'CLOSED', gClosedCount: sum('closed'), closedChips: chips('closed'), pickClosed: pick('closed'),
+  pickAll: () => set({ sel: [] }),
+  flags: flagDefs.map(f => ({ name: f.name, count: f.count, on: flagsOn.includes(f.key), off: !flagsOn.includes(f.key),
+    toggle: () => set({ flags: flagsOn.includes(f.key) ? flagsOn.filter(x => x !== f.key) : flagsOn.concat([f.key]) }) })),
+  setChannel: (e) => set({ channel: e.target.value }),
+  clearAll: () => this.setState({ sel: [], flags: [], channel: 'all', mode: st.mode || 'now' }),
+  channelValue: channel,
+  matchCount: match,
+  matchText: filtered ? (sel.length ? (mode === 'reached' ? 'reached the selected stages' : 'in the selected stages') : 'applications') + ' · sample rows below' : 'applications · sample rows below',
+  rows: rows,
+  noRows: rows.length === 0
+};
+}
+}
+</script>
+</body>
+</html>

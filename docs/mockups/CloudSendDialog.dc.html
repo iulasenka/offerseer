@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Send to cloud AI — preview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="dialog" aria-modal="true" aria-labelledby="cs-title" style="width: 640px; box-sizing: border-box; background: #fff; border-radius: 14px; border: 1px solid #E2E5EC; box-shadow: 0 12px 40px rgba(20,23,31,0.18); padding: 24px 26px; display: flex; flex-direction: column; gap: 16px; font-family: Inter, system-ui, sans-serif; color: #14171F">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div>
+<h2 id="cs-title" style="margin: 0; font: 600 21px 'Space Grotesk', sans-serif">Deeper analysis with cloud AI</h2>
+<p style="margin: 4px 0 0; font-size: 13px; color: #5A6172">Nothing is sent until you press Send. Everything else in the app stays local.</p>
+</div>
+<button type="button" aria-label="Close" onClick="{{ close }}" style="width: 44px; height: 44px; border: 0; background: #F4F5F8; border-radius: 8px; cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14171F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+</button>
+</div>
+
+<div style="background: #F4F5F8; border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.55">
+<div style="font-size: 12px; font-weight: 600; color: #5A6172">ABOUT</div>
+<div><strong>Brightloom — Senior Product Analyst</strong> · Interview 2 transcript (12 Dec, 52 min)</div>
+</div>
+
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<legend style="font-size: 12px; font-weight: 600; color: #5A6172; margin-bottom: 8px">WHAT YOU WANT</legend>
+<label style="display: flex; gap: 10px; align-items: flex-start"><input type="radio" name="task" checked style="width: 20px; height: 20px; margin: 0">Score every answer against the rubric and suggest stronger versions</label>
+<label style="display: flex; gap: 10px; align-items: flex-start"><input type="radio" name="task" style="width: 20px; height: 20px; margin: 0">Only the questions marked weak (Q4, Q5)</label>
+<label style="display: flex; gap: 10px; align-items: flex-start"><input type="radio" name="task" style="width: 20px; height: 20px; margin: 0">Write a coaching plan from this interview and its feedback</label>
+</fieldset>
+
+<div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #5A6172; margin-bottom: 6px"><span>EXACTLY WHAT WILL BE SENT</span><span>6,900 words</span></div>
+<div style="background: #F4F5F8; border-radius: 8px; padding: 12px 14px; font: 13px/1.6 ui-monospace, Menlo, monospace; white-space: pre-wrap; max-height: 150px; overflow: auto">Task: score each answer (rubric attached) and suggest a stronger version.
+Interview for [ROLE] at [COMPANY_1].
+[INTERVIEWER_1]: How would you test whether a shorter onboarding flow improves activation?
+[ME]: So at my last company [COMPANY_2] we had a similar situation…
+… 41 more turns</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12px">
+<span style="background: #E1F1E7; color: #17603A; border-radius: 12px; padding: 3px 10px; font-weight: 600">Hidden: 4 names</span>
+<span style="background: #E1F1E7; color: #17603A; border-radius: 12px; padding: 3px 10px; font-weight: 600">Hidden: 2 companies</span>
+<span style="background: #E1F1E7; color: #17603A; border-radius: 12px; padding: 3px 10px; font-weight: 600">Hidden: 1 email address</span>
+<span style="background: #EEF0F4; color: #3A4152; border-radius: 12px; padding: 3px 10px; font-weight: 600">Not sent: audio, other applications</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; font-size: 13px; line-height: 1.5">
+<div><div style="font-size: 12px; font-weight: 600; color: #5A6172">GOES TO</div>Claude via the Anthropic API, using your own key · about $0.20</div>
+<div><div style="font-size: 12px; font-weight: 600; color: #5A6172">RESULT IS SAVED TO</div>This interview, and the Brightloom application's timeline. Logged in Privacy &amp; AI.</div>
+</div>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #2457C5; background: #2457C5; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">Send</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #CDD2DC; background: #fff; color: #14171F; font: 600 14px Inter, sans-serif; cursor: pointer">Edit text first</button>
+<button type="button" onClick="{{ close }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #CDD2DC; background: #fff; color: #14171F; font: 600 14px Inter, sans-serif; cursor: pointer">Cancel</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onClose":{"editor":null},"$preview":{"width":640,"height":720}}'>
+class Component extends DCLogic {
+renderVals() {
+return { close: this.props.onClose || (() => {}) };
+}
+}
+</script>
+</body>
+</html>

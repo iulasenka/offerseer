@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OfferSeer — Setup: choose emails</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14171F;background:#F4F5F8}
+a{color:#2457C5}a:hover{color:#1A3F94}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:8px;color:#C9CDD8;text-decoration:none;font-size:14px}
+.nav a:hover{background:#262B37;color:#fff}
+.nav a.on{background:#2E3546;color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid #E2E5EC;border-radius:12px;padding:20px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#5A6172;font-size:12px;padding:8px 10px;border-bottom:1px solid #E2E5EC}
+.t td{padding:11px 10px;border-bottom:1px solid #EEF0F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;text-decoration:none;border:1px solid #CDD2DC;background:#fff;color:#14171F;cursor:pointer;box-sizing:border-box}
+.btn.p{background:#2457C5;border-color:#2457C5;color:#fff}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #F4F5F8">
+<aside style="flex: 1 1 260px; background: #14171F; color: #C9CDD8; padding: 32px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div>
+<div style="font: 700 21px 'Space Grotesk', sans-serif; color: #fff">OfferSeer</div>
+<div style="font-size: 13px; color: #9AA1B2; margin-top: 4px">First-time setup · about 5 minutes</div>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+<li style="display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px"><span style="width: 24px; height: 24px; border-radius: 12px; background: #17603A; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; flex: none">✓</span>Privacy &amp; storage</li>
+<li aria-current="step" style="display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px; background: #2E3546; color: #fff; font-weight: 600"><span style="width: 24px; height: 24px; border-radius: 12px; background: #2457C5; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; flex: none">2</span>Gmail</li>
+<li style="display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px"><span style="width: 24px; height: 24px; border-radius: 12px; border: 1px solid #5A6172; display: flex; align-items: center; justify-content: center; font-size: 12px; flex: none; box-sizing: border-box">3</span>OneDrive &amp; OneNote</li>
+<li style="display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px"><span style="width: 24px; height: 24px; border-radius: 12px; border: 1px solid #5A6172; display: flex; align-items: center; justify-content: center; font-size: 12px; flex: none; box-sizing: border-box">4</span>This device</li>
+<li style="display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 8px"><span style="width: 24px; height: 24px; border-radius: 12px; border: 1px solid #5A6172; display: flex; align-items: center; justify-content: center; font-size: 12px; flex: none; box-sizing: border-box">5</span>Recovery phrase</li>
+</ol>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 40px 48px; box-sizing: border-box">
+<div style="max-width: 1080px; display: flex; flex-direction: column; gap: 20px">
+<div role="status" style="display: flex; gap: 14px; align-items: center; background: #fff; border: 1px solid #BFE0CB; border-radius: 12px; padding: 14px 18px">
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #E1F1E7; display: flex; align-items: center; justify-content: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#17603A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"></path></svg></span>
+<div style="font-size: 14px; line-height: 1.5"><strong>Connected to your.name@gmail.com</strong> · read-only<div style="color: #5A6172">Password saved in the system keychain. You can disconnect in Connections.</div></div>
+</div>
+
+<div>
+<div style="font-size: 13px; color: #5A6172">Step 2 of 5</div>
+<h1 style="margin: 4px 0 0; font: 600 30px 'Space Grotesk', sans-serif">Choose which emails to import</h1>
+<p style="margin: 8px 0 0; font-size: 15px; color: #3A4152">Only emails that match these rules are copied. Everything else in your mailbox is never downloaded.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section class="card" style="flex: 3 1 560px; display: flex; flex-direction: column; gap: 16px" aria-labelledby="r">
+<h2 id="r" style="margin: 0; font-size: 16px">Rules</h2>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; max-width: 260px">Import emails from
+<input type="text" value="1 Aug 2026" style="min-height: 44px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 12px; font: 15px Inter, sans-serif; box-sizing: border-box"></label>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0">From hiring systems (Greenhouse, Lever, Workday, Ashby and 14 more)</label>
+<label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0">Subject or text mentions application, interview, offer, "unfortunately", "next steps"…</label>
+<label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0">Replies in threads you started with a recruiter</label>
+<label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" style="width: 20px; height: 20px; margin: 0">Everything with my Gmail label <select style="min-height: 32px; border: 1px solid #CDD2DC; border-radius: 6px; font: 14px Inter, sans-serif; margin-left: 6px"><option>JobSearch</option></select></label>
+<label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0">Skip job alerts and newsletters</label>
+</div>
+<details style="font-size: 13px">
+<summary style="cursor: pointer; color: #2457C5; font-weight: 600; min-height: 32px">Advanced: edit as a Gmail search</summary>
+<textarea aria-label="Gmail search" rows="3" style="width: 100%; box-sizing: border-box; margin-top: 8px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 10px; font: 13px ui-monospace, Menlo, monospace">after:2026/08/01 (from:(greenhouse.io OR lever.co OR myworkday.com OR ashbyhq.com) OR subject:(application OR interview OR offer)) -category:promotions</textarea>
+</details>
+
+<div style="border-top: 1px solid #E2E5EC; padding-top: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px"><h2 style="margin: 0; font-size: 16px">Preview · 312 emails match</h2><span style="font-size: 13px; color: #5A6172">a sample of what will be imported</span></div>
+<table class="t">
+<thead><tr><th scope="col" style="width: 44%">Subject</th><th scope="col" style="width: 26%">From</th><th scope="col" style="width: 30%">The app thinks it's</th></tr></thead>
+<tbody>
+<tr><td>Thank you for applying to Brightloom</td><td>Greenhouse</td><td>Application received</td></tr>
+<tr><td>Update on Data Analyst II</td><td>Workday</td><td>Rejection</td></tr>
+<tr><td>Next steps for your application</td><td>Quarry Health</td><td>Interview invite</td></tr>
+<tr><td>Re: Analytics role at Halden Labs</td><td>Recruiter (thread)</td><td>Conversation</td></tr>
+<tr><td>Interview tips from a career coach</td><td>Newsletter</td><td><span style="color: #8A3E07; font-weight: 600">Probably not job-related</span> → review</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<aside style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 16px">
+<section class="card" aria-labelledby="n" style="font-size: 14px; line-height: 1.6">
+<h2 id="n" style="margin: 0 0 8px; font-size: 16px">What happens next</h2>
+<ul style="margin: 0; padding-left: 18px">
+<li>312 emails download in the background (about 2 minutes). You can carry on with setup.</li>
+<li>The app groups them into applications. Anything it isn't sure about goes to the review queue.</li>
+<li>After that, only new matching emails are fetched.</li>
+</ul>
+</section>
+<section style="border: 1px solid #E2E5EC; border-radius: 12px; padding: 16px 18px; font-size: 13px; line-height: 1.6; color: #3A4152; background: #fff">
+You can change these rules later in Connections. Emails already imported stay unless you remove them.
+</section>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a class="btn p" href="Main.dc.html">Import 312 emails and continue</a>
+<a class="btn" href="SetupGmail.dc.html">Back</a>
+</div>
+</aside>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

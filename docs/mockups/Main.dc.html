@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OfferSeer — Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14171F;background:#F4F5F8}
+a{color:#2457C5}a:hover{color:#1A3F94}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:8px;color:#C9CDD8;text-decoration:none;font-size:14px}
+.nav a:hover{background:#262B37;color:#fff}
+.nav a.on{background:#2E3546;color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid #E2E5EC;border-radius:12px;padding:20px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#5A6172;font-size:12px;padding:8px 10px;border-bottom:1px solid #E2E5EC}
+.t td{padding:11px 10px;border-bottom:1px solid #EEF0F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;text-decoration:none;border:1px solid #CDD2DC;background:#fff;color:#14171F;cursor:pointer;box-sizing:border-box}
+.btn.p{background:#2457C5;border-color:#2457C5;color:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Main" style="flex: 1 1 220px; background: #14171F; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="padding: 4px 12px 20px">
+<div style="font: 700 21px 'Space Grotesk', sans-serif; color: #fff">OfferSeer</div>
+<div style="font-size: 12px; color: #9AA1B2; margin-top: 4px">Private · stored on this device</div>
+</div>
+<a class="on" href="Main.dc.html">Dashboard</a>
+<a href="Applications.dc.html">Applications <span style="font-size: 12px; color: #9AA1B2">64</span></a>
+<a href="Review.dc.html">Review queue <span style="font-size: 12px; background: #B4530B; color: #fff; border-radius: 10px; padding: 1px 8px">5</span></a>
+<a href="Documents.dc.html">Documents</a>
+<a href="Interview.dc.html">Interviews</a>
+<a href="Gaps.dc.html">Skill gaps</a>
+<a href="Sync.dc.html">Connections</a>
+<a href="Privacy.dc.html">Privacy &amp; AI</a>
+<div style="margin-top: auto; background: #1E2330; border-radius: 10px; padding: 14px; font-size: 12px; color: #C9CDD8; line-height: 1.5">
+<div style="color: #fff; font-weight: 600; font-size: 13px">Workstation</div>
+<div>Active device · synced 2 min ago</div>
+<div>Local AI: 2 jobs running</div>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1180px; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+<div>
+<h1 style="margin: 0; font: 600 32px 'Space Grotesk', sans-serif">Dashboard</h1>
+<p style="margin: 6px 0 0; color: #5A6172; font-size: 14px">Search started 1 Sep 2026 · 64 applications · last Gmail sync 10:42 · <span style="background: #EEF0F4; border-radius: 4px; padding: 2px 6px">Sample data</span></p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button class="btn" type="button">Sync now</button>
+<a class="btn p" href="Applications.dc.html">+ Add application</a>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+<div class="card"><div style="font-size: 13px; color: #5A6172">Applications</div><div style="font: 600 30px 'Space Grotesk', sans-serif; margin-top: 6px">64</div><div style="font-size: 12px; color: #5A6172; margin-top: 4px">+9 this week</div></div>
+<div class="card"><div style="font-size: 13px; color: #5A6172">Response rate</div><div style="font: 600 30px 'Space Grotesk', sans-serif; margin-top: 6px">31%</div><div style="font-size: 12px; color: #5A6172; margin-top: 4px">95% range 21–43%</div></div>
+<div class="card"><div style="font-size: 13px; color: #5A6172">Reached interview</div><div style="font: 600 30px 'Space Grotesk', sans-serif; margin-top: 6px">14%</div><div style="font-size: 12px; color: #5A6172; margin-top: 4px">95% range 8–25%</div></div>
+<div class="card"><div style="font-size: 13px; color: #5A6172">Median first reply</div><div style="font: 600 30px 'Space Grotesk', sans-serif; margin-top: 6px">6 days</div><div style="font-size: 12px; color: #5A6172; margin-top: 4px">Rejections: 11 days</div></div>
+<div class="card"><div style="font-size: 13px; color: #5A6172">No reply after 30 days</div><div style="font: 600 30px 'Space Grotesk', sans-serif; margin-top: 6px">45%</div><div style="font-size: 12px; color: #5A6172; margin-top: 4px">Counted as ghosted</div></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px">
+<section class="card" aria-labelledby="f">
+<h2 id="f" style="margin: 0 0 4px; font-size: 16px">Funnel</h2>
+<p style="margin: 0 0 16px; font-size: 13px; color: #5A6172">Share of all applications reaching each stage; % on the right is conversion from the stage before</p>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<div style="display: grid; grid-template-columns: 116px 1fr 70px; gap: 10px; align-items: center"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #6990DC; flex: none"></span>Applied</span><div style="height: 22px; background: #EEF0F4; border-radius: 4px"><div title="64 applied" style="width: 100%; height: 100%; background: #6990DC; border-radius: 4px"></div></div><span style="color: #5A6172">64</span></div>
+<div style="display: grid; grid-template-columns: 116px 1fr 70px; gap: 10px; align-items: center"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #4F7FDA; flex: none"></span>Acknowledged</span><div style="height: 22px; background: #EEF0F4; border-radius: 4px"><div title="41 acknowledged" style="width: 64%; height: 100%; background: #4F7FDA; border-radius: 4px"></div></div><span style="color: #5A6172">41 · 64%</span></div>
+<div style="display: grid; grid-template-columns: 116px 1fr 70px; gap: 10px; align-items: center"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #3268CF; flex: none"></span>Screening</span><div style="height: 22px; background: #EEF0F4; border-radius: 4px"><div title="13 screenings" style="width: 20%; height: 100%; background: #3268CF; border-radius: 4px"></div></div><span style="color: #5A6172">13 · 32%</span></div>
+<div style="display: grid; grid-template-columns: 116px 1fr 70px; gap: 10px; align-items: center"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #2457C5; flex: none"></span>Interviewing</span><div style="height: 22px; background: #EEF0F4; border-radius: 4px"><div title="9 interviewing" style="width: 14%; height: 100%; background: #2457C5; border-radius: 4px"></div></div><span style="color: #5A6172">9 · 69%</span></div>
+<div style="display: grid; grid-template-columns: 116px 1fr 70px; gap: 10px; align-items: center"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #1B459E; flex: none"></span>Final round</span><div style="height: 22px; background: #EEF0F4; border-radius: 4px"><div title="3 final rounds" style="width: 5%; height: 100%; background: #1B459E; border-radius: 4px"></div></div><span style="color: #5A6172">3 · 33%</span></div>
+<div style="display: grid; grid-template-columns: 116px 1fr 70px; gap: 10px; align-items: center"><span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #123172; flex: none"></span>Offer</span><div style="height: 22px; background: #EEF0F4; border-radius: 4px"><div title="1 offer" style="width: 2%; height: 100%; background: #123172; border-radius: 4px"></div></div><span style="color: #5A6172">1 · 33%</span></div>
+</div>
+<p style="margin: 14px 0 0; font-size: 13px; color: #B4530B; font-weight: 500">Biggest drop: Acknowledged → Screening (32%). Look at targeting and resume fit first.</p>
+</section>
+
+<section class="card" aria-labelledby="w">
+<h2 id="w" style="margin: 0 0 4px; font-size: 16px">Reply rate by week applied</h2>
+<p style="margin: 0 0 16px; font-size: 13px; color: #5A6172">Weekly cohorts. The marker shows when you rewrote your main base resume.</p>
+<div style="display: flex; align-items: flex-end; gap: 8px; height: 170px; border-bottom: 1px solid #CDD2DC; padding: 0 4px">
+<div title="Wk 36 · 6 apps · 17%" style="flex: 1; height: 17%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div title="Wk 37 · 8 apps · 13%" style="flex: 1; height: 13%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div title="Wk 38 · 7 apps · 14%" style="flex: 1; height: 14%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div title="Wk 39 · 9 apps · 22%" style="flex: 1; height: 22%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div style="width: 0; height: 100%; border-left: 2px dashed #B4530B"></div>
+<div title="Wk 40 · 8 apps · 38%" style="flex: 1; height: 38%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div title="Wk 41 · 9 apps · 44%" style="flex: 1; height: 44%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div title="Wk 42 · 8 apps · 50%" style="flex: 1; height: 50%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div title="Wk 43 · 9 apps · 44%" style="flex: 1; height: 44%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #5A6172; margin-top: 6px"><span>Wk 36</span><span style="color: #B4530B">base resume rewrite →</span><span>Wk 43</span></div>
+<p style="margin: 12px 0 0; font-size: 13px; color: #5A6172">Before the rewrite: 17% (n=30) · after: 44% (n=34). Likely a real change, but you also started tailoring more heavily in week 40.</p>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px">
+<section class="card" aria-labelledby="c">
+<h2 id="c" style="margin: 0 0 12px; font-size: 16px">Conversion by channel</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width: 34%">Channel</th><th scope="col" style="width: 14%">Apps</th><th scope="col" style="width: 22%">Replied</th><th scope="col" style="width: 30%">Reached interview</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="text-align: left; font-weight: 500; font-size: 14px; color: #14171F; padding: 11px 10px; border-bottom: 1px solid #EEF0F4">Referral</th><td>9</td><td>67%</td><td>44% <span style="font-size: 11px; color: #5A6172; background: #EEF0F4; border-radius: 4px; padding: 1px 6px">small sample</span></td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; font-size: 14px; color: #14171F; padding: 11px 10px; border-bottom: 1px solid #EEF0F4">Recruiter reached out</th><td>11</td><td>55%</td><td>27%</td></tr>
+<tr><th scope="row" style="text-align: left; font-weight: 500; font-size: 14px; color: #14171F; padding: 11px 10px">Cold apply</th><td>44</td><td>16%</td><td>5%</td></tr>
+</tbody>
+</table>
+<p style="margin: 12px 0 0; font-size: 13px; color: #5A6172">Referrals very likely do better than cold applies (97% probability), even with only 9 referrals.</p>
+</section>
+
+<section class="card" aria-labelledby="a">
+<h2 id="a" style="margin: 0 0 12px; font-size: 16px">Needs your attention</h2>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<a href="Review.dc.html" style="display: flex; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #E2E5EC; border-radius: 8px; text-decoration: none; color: #14171F"><span><strong>5 emails</strong> the app wasn't sure about</span><span style="color: #2457C5">Review</span></a>
+<a href="Interview.dc.html" style="display: flex; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #E2E5EC; border-radius: 8px; text-decoration: none; color: #14171F"><span><strong>Brightloom</strong> interview transcribed, ready to review</span><span style="color: #2457C5">Open</span></a>
+<a href="Applications.dc.html" style="display: flex; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #E2E5EC; border-radius: 8px; text-decoration: none; color: #14171F"><span><strong>3 follow-ups</strong> due: no reply in 10+ days</span><span style="color: #2457C5">See list</span></a>
+<a href="Gaps.dc.html" style="display: flex; justify-content: space-between; gap: 12px; padding: 12px; border: 1px solid #E2E5EC; border-radius: 8px; text-decoration: none; color: #14171F"><span>Top gap: <strong>SQL &amp; experiment analysis</strong> (in 71% of job descriptions)</span><span style="color: #2457C5">Coach me</span></a>
+</div>
+</section>
+</div>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
