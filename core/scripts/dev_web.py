@@ -41,7 +41,7 @@ def main() -> int:
     env = {**os.environ, "VITE_CORE_URL": f"http://127.0.0.1:{args.port}", "VITE_CORE_TOKEN": token}
     npx = "npx.cmd" if os.name == "nt" else "npx"
     try:
-        return subprocess.call([npx, "vite"], cwd=ROOT / "app", env=env)  # noqa: S603
+        return subprocess.call([npx, "vite"], cwd=ROOT / "app" / "frontend", env=env)  # noqa: S603
     except KeyboardInterrupt:
         return 0
     finally:
