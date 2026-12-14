@@ -7,7 +7,7 @@ WAILS_TAGS ?= webkit2_41
 # Every target that runs the UI toolchain checks the Node version first.
 CHECK_NODE = @node scripts/check-node.mjs
 
-.PHONY: help check-node setup dev dev-sample dev-web seed test lint format build-core build
+.PHONY: help check-node setup dev dev-web seed unseed test lint format build-core build
 
 check-node: ## Check that Node.js is new enough (22.12+)
 	$(CHECK_NODE)
@@ -25,16 +25,15 @@ dev: ## Open the desktop app (needs Go, Wails CLI and WebKitGTK; uses your real 
 	$(CHECK_NODE)
 	cd app && wails dev -tags $(WAILS_TAGS)
 
-dev-sample: ## Open the desktop app on the sample data in .offerseer-dev (run `make seed` first)
-	$(CHECK_NODE)
-	cd app && OFFERSEER_DATA_DIR="$(DEV_DATA)" wails dev -tags $(WAILS_TAGS)
-
 dev-web: ## UI in a browser at http://127.0.0.1:1420, with a throwaway data folder (.offerseer-dev)
 	$(CHECK_NODE)
 	cd core && uv run --quiet python scripts/dev_web.py --port $(CORE_PORT) --data-dir "$(DEV_DATA)"
 
-seed: ## Fill the throwaway data folder (.offerseer-dev) with the 70 sample applications (resets it)
-	cd core && uv run python -m offerseer_core.seed --data-dir "$(DEV_DATA)" --reset
+seed: ## Add the 70 sample applications to your data folder (replaces earlier sample ones; yours are untouched)
+	cd core && uv run python -m offerseer_core.seed $(if $(DATA),--data-dir "$(DATA)")
+
+unseed: ## Remove the sample applications from your data folder (yours are untouched)
+	cd core && uv run python -m offerseer_core.seed --remove $(if $(DATA),--data-dir "$(DATA)")
 
 test: ## Run all automated tests
 	$(CHECK_NODE)

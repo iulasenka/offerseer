@@ -1,16 +1,18 @@
 """Sample job search for testing: the 70 applications from the mockups.
 
-    uv run python -m offerseer_core.seed --data-dir ../.offerseer-dev --reset      (make seed)
+    make seed     add the sample applications to your data folder (replaces earlier sample ones)
+    make unseed   remove the sample applications
+
+Sample applications are the ones created by this script (their first stage change has source "seed").
+Only those are ever replaced or removed: applications you added yourself are never touched.
 
 Everything is made up. It goes through the same code as the app (create, move, notes), with dates
-relative to today, so the ghosting timer agrees with it whenever you run it. Resulting funnel:
+relative to today, so the ghosting timer agrees with it whenever you run it. Sample funnel:
 
     in this stage now: Saved 3, Approached 2, Applied 14, Acknowledged 4, Screening 1, Interviewing 1,
                        Final round 0, Offer 1, Accepted 0, On hold 1, Ghosted 29, Rejected 11,
                        Withdrawn 1, Position closed 1, Not pursued 1                     (70 in total)
     reached:           Applied 64, Acknowledged 41, Screening 13, Interviewing 9, Final round 3, Offer 1
-
-Refuses to touch your real data folder unless you pass --force.
 """
 
 from __future__ import annotations
@@ -18,15 +20,11 @@ from __future__ import annotations
 import argparse
 import random
 import sqlite3
-import sys
 from datetime import date, timedelta
 from itertools import product
-from pathlib import Path
-
-from platformdirs import user_data_dir
 
 from . import applications as apps
-from .config import APP_NAME, resolve_paths
+from .config import resolve_paths
 from .db import connect, migrate
 from .schemas import ApplicationCreate
 
@@ -182,19 +180,32 @@ class Seeder:
         self.add([("Saved", 30), ("Not pursued", 25)], notes=[(25, "Not pursued: salary below range")])
 
 
-def counts(conn: sqlite3.Connection) -> tuple[dict, dict]:
+SAMPLE_IDS_SQL = "SELECT application_id FROM stage_event WHERE from_stage IS NULL AND source = 'seed'"
+
+
+def counts(conn: sqlite3.Connection, *, sample_only: bool = False) -> tuple[dict, dict]:
     from .stages import FUNNEL, RANK, STAGES
 
-    rows = conn.execute("SELECT current_stage, furthest_stage FROM application").fetchall()
+    where = f" WHERE id IN ({SAMPLE_IDS_SQL})" if sample_only else ""
+    rows = conn.execute("SELECT current_stage, furthest_stage FROM application" + where).fetchall()  # noqa: S608
     now = {s: sum(1 for r in rows if r["current_stage"] == s) for s in STAGES}
     reached = {s: sum(1 for r in rows if RANK[r["furthest_stage"]] >= RANK[s]) for s in FUNNEL}
     return now, reached
 
 
-def reset(conn: sqlite3.Connection) -> None:
+def remove_sample(conn: sqlite3.Connection) -> int:
+    """Delete the sample applications, plus companies and contacts nothing else uses. Returns how many."""
     with apps.tx(conn):
-        for table in ("application_note", "stage_event", "application", "contact", "company"):
-            conn.execute(f"DELETE FROM {table}")  # noqa: S608 - fixed table names
+        n = conn.execute(f"DELETE FROM application WHERE id IN ({SAMPLE_IDS_SQL})").rowcount  # noqa: S608
+        conn.execute(
+            "DELETE FROM company WHERE id NOT IN (SELECT company_id FROM application WHERE company_id IS NOT NULL)"
+        )
+        conn.execute(
+            "DELETE FROM contact WHERE id NOT IN ("
+            " SELECT referrer_contact_id FROM application WHERE referrer_contact_id IS NOT NULL"
+            " UNION SELECT recruiter_contact_id FROM application WHERE recruiter_contact_id IS NOT NULL)"
+        )
+    return n
 
 
 def seed(conn: sqlite3.Connection, today: date | None = None) -> None:
@@ -205,31 +216,26 @@ def seed(conn: sqlite3.Connection, today: date | None = None) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="offerseer-seed", description=__doc__.split("\n\n")[0])
-    p.add_argument("--data-dir", required=True, help="data folder to fill (e.g. ../.offerseer-dev)")
-    p.add_argument("--reset", action="store_true", help="delete existing applications first")
-    p.add_argument("--force", action="store_true", help="allow your real data folder")
+    p.add_argument("--data-dir", help="data folder (default: the one the app uses)")
+    p.add_argument("--remove", action="store_true", help="only remove the sample applications")
     args = p.parse_args(argv)
 
     paths = resolve_paths(args.data_dir)
-    real = Path(user_data_dir(APP_NAME, appauthor=False)).resolve()
-    if paths.data_dir == real and not args.force:
-        print(
-            f"Refusing to seed your real data folder ({paths.data_dir}). Use --force if you mean it.", file=sys.stderr
-        )
-        return 2
     conn = connect(paths.ensure().db_path)
     migrate(conn)
-    existing = conn.execute("SELECT COUNT(*) FROM application").fetchone()[0]
-    if existing and not args.reset:
-        print(f"{existing} applications already in {paths.data_dir}. Use --reset to replace them.", file=sys.stderr)
-        return 2
-    if args.reset:
-        reset(conn)
+    removed = remove_sample(conn)
+    if args.remove:
+        print(f"Removed {removed} sample applications from {paths.data_dir}")
+        return 0
     seed(conn)
-    now, reached = counts(conn)
-    print(f"Seeded {sum(now.values())} applications into {paths.data_dir}")
+    now, reached = counts(conn, sample_only=True)
+    own = conn.execute(f"SELECT COUNT(*) FROM application WHERE id NOT IN ({SAMPLE_IDS_SQL})").fetchone()[0]  # noqa: S608
+    print(f"Added {sum(now.values())} sample applications to {paths.data_dir}"
+          + (f" (replaced {removed} earlier ones)" if removed else "")
+          + (f"; your own {own} are untouched" if own else ""))  # fmt: skip
     print("  now:     " + ", ".join(f"{k} {v}" for k, v in now.items()))
     print("  reached: " + ", ".join(f"{k} {v}" for k, v in reached.items()))
+    print("Reopen the Applications screen to see them. Remove them with: make unseed")
     return 0
 
 

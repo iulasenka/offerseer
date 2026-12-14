@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ApplicationDetail } from "../components/ApplicationDetail";
 import { ApplicationForm } from "../components/ApplicationForm";
 import { Funnel } from "../components/Funnel";
@@ -26,6 +26,10 @@ export function Applications() {
   const [form, setForm] = useState<{ existing?: Detail } | null>(null);
   const [detailKey, setDetailKey] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    void reload(); // pick up changes made elsewhere (e.g. make seed) whenever you open the screen
+  }, [reload]);
 
   const rows = useMemo(() => (apps ? applyFilters(apps, filters) : []), [apps, filters]);
   const now = useMemo(() => countNow(apps ?? []), [apps]);

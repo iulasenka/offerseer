@@ -45,6 +45,8 @@ The optional `nsis` it suggests is only for building Windows installers, which C
 |---|---|
 | `make dev` | Opens the desktop app. Uses your real data folder. |
 | `make dev-web` | The UI in a browser at http://127.0.0.1:1420, with a throwaway data folder (`.offerseer-dev/`). No Go needed. |
+| `make seed` | Adds 70 sample applications to your data folder; running it again replaces them, never your own. |
+| `make unseed` | Removes the sample applications; yours stay. |
 | `make test` | All automated tests |
 | `make lint` | Linters and type checks |
 | `make build` | The app for this OS in `app/build/bin` |
