@@ -23,7 +23,9 @@ code { font-size: 13px; background: #eef0f4; border-radius: 4px; padding: 1px 6p
 .content { max-width: 1180px; display: flex; flex-direction: column; gap: 20px; }
 .content > h1 { margin-bottom: 0; }
 
-.nav { flex: 0 0 236px; background: var(--ink); padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; }
+.nav { flex: 0 0 236px; background: var(--ink); padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box;
+  /* Stays in view while the screen scrolls; scrolls on its own only if the window is shorter than the menu. */
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; align-self: flex-start; }
 .nav a { display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; border-radius: 8px; color: #c9cdd8; text-decoration: none; font-size: 14px; }
 .nav a:hover { background: #262b37; color: #fff; }
 .nav a.on { background: #2e3546; color: #fff; font-weight: 600; }
