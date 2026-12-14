@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "OfferSeer",
+  "outputfilename": "OfferSeer",
+  "frontend:dir": "frontend",
+  "frontend:install": "npm ci",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "http://127.0.0.1:1420",
+  "wailsjsdir": "",
+  "author": { "name": "OfferSeer" },
+  "info": {
+    "companyName": "OfferSeer",
+    "productName": "OfferSeer",
+    "productVersion": "0.1.0",
+    "copyright": "",
+    "comments": "Private, local-first job search tracker"
+  }
+}

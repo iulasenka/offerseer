@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+core/build/
+core/dist/
+*.spec
+
+# Node / UI
+node_modules/
+app/frontend/dist/
+
+# Go / Wails
+app/build/bin/
+app/frontend/wailsjs/
+dist-installer/
+# leftovers from the earlier Tauri shell (safe to delete)
+app/src-tauri/
+app/dist/
+
+# Local data (never commit personal data)
+.offerseer-dev/
+*.sqlite3
+*.sqlite3-*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
