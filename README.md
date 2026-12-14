@@ -27,7 +27,10 @@ sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 # Go 1.26+ from https://go.dev/dl/, then the Wails CLI
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
 wails doctor   # checks everything is in place (see note below)
-# uv (Python) and Node.js 26 LTS (22.12+ works) are also needed
+# Node.js 26 LTS via nvm (Ubuntu's own nodejs package is 18, too old)
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+source ~/.bashrc && nvm install 26 && nvm alias default 26
+# uv (Python) is also needed: https://docs.astral.sh/uv/
 make setup
 ```
 
