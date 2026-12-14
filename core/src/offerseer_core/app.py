@@ -36,6 +36,8 @@ ALLOWED_ORIGINS = [
     "http://localhost:1420",  # Vite dev server (make dev-web)
     "http://127.0.0.1:1420",
 ]
+# `wails dev` on Linux serves the window from wails://wails.localhost:<dev server port>.
+ALLOWED_ORIGIN_REGEX = r"^wails://wails(\.localhost(:\d{1,5})?)?$"
 
 
 class ProfileUpdate(BaseModel):
@@ -65,6 +67,7 @@ def create_app(paths: Paths, token: str) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
+        allow_origin_regex=ALLOWED_ORIGIN_REGEX,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
