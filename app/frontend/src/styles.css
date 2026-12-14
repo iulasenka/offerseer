@@ -207,3 +207,17 @@ input:focus-visible, textarea:focus-visible, .row-link:focus-visible, .funnel-se
 @media (max-width: 1000px) {
   .setup-grid, .two-col { grid-template-columns: 1fr; }
 }
+
+/* ---- Stage 3: review queue ---- */
+.review-list { padding: 8px; }
+.review-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.review-row { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 10px; padding: 10px 12px; font: 14px Inter, sans-serif; color: var(--ink); cursor: pointer; }
+.review-row:hover { background: #f8f9fb; }
+.review-row.selected { background: #eef3fc; border-color: #c9d8f5; }
+.review-row:focus-visible { outline: 2px solid #8fb0ee; outline-offset: 2px; }
+.review-detail h2 { font-size: 18px; margin: 0; }
+.email-body { white-space: pre-wrap; font-size: 14px; line-height: 1.5; background: #f8f9fb; border-radius: 8px; padding: 12px; max-height: 280px; overflow-y: auto; }
+.stage-preview { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 0; }
+.indent { padding-left: 26px; margin-top: 6px; }
+.tl-email { font-weight: 500; }
+.tl-actions { display: flex; gap: 8px; flex-wrap: wrap; }

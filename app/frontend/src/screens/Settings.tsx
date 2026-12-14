@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { applicationsApi, coreApi, type Ghosting, type KeyringTest, type Profile } from "../lib/core";
+import {
+  applicationsApi,
+  coreApi,
+  reviewApi,
+  type Ghosting,
+  type KeyringTest,
+  type LocalAI,
+  type LocalAICheck,
+  type Profile,
+} from "../lib/core";
 import { useApplications } from "../lib/applications";
 import { useSettings } from "../lib/settings";
 
@@ -139,6 +148,7 @@ export function SettingsScreen() {
       </section>
 
       <GhostingSettings />
+      <LocalAISettings />
 
       <p className="muted small">OfferSeer {settings.version}</p>
     </>
@@ -194,6 +204,90 @@ function GhostingSettings() {
           Save
         </button>
       </form>
+      {msg && (
+        <p className={msg.ok ? "ok" : "error"} role="status">
+          {msg.text}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function LocalAISettings() {
+  const { settings } = useSettings();
+  const [ai, setAi] = useState<LocalAI | null>(null);
+  const [check, setCheck] = useState<LocalAICheck | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  useEffect(() => {
+    reviewApi.localAI().then(setAi, (e) => setMsg({ ok: false, text: String(e.message ?? e) }));
+  }, []);
+
+  if (!ai) return null;
+  const light = settings?.device.profile === "light";
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      setAi(await reviewApi.setLocalAI(ai!));
+      setMsg({ ok: true, text: "Saved." });
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
+  async function test() {
+    setTesting(true);
+    setMsg(null);
+    try {
+      setCheck(await reviewApi.testLocalAI());
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  return (
+    <section className="card" aria-labelledby="ai-h">
+      <h2 id="ai-h">Local AI for sorting emails</h2>
+      <p className="muted">
+        Emails the rules don't recognise are read by a model running on this computer through{" "}
+        <a href="https://ollama.com" target="_blank" rel="noreferrer">
+          Ollama
+        </a>
+        . Email text never leaves the device. Anything it isn't sure about still goes to the review queue.
+        {light && " This is a light device, so local AI doesn't run here: unrecognised emails go straight to review."}
+      </p>
+      <form className="ghost-form" onSubmit={(e) => void save(e)}>
+        <label className="check">
+          <input type="checkbox" checked={ai.enabled} onChange={(e) => setAi({ ...ai, enabled: e.target.checked })} />
+          Use local AI
+        </label>
+        <label>
+          Model
+          <input value={ai.model} onChange={(e) => setAi({ ...ai, model: e.target.value })} disabled={!ai.enabled} />
+        </label>
+        <button className="btn" type="submit">
+          Save AI settings
+        </button>
+        <button className="btn" type="button" onClick={() => void test()} disabled={testing}>
+          {testing ? "Checking…" : "Check Ollama"}
+        </button>
+      </form>
+      {check && (
+        <p className={check.available ? "ok" : "error"} role="status">
+          {check.available
+            ? `Ready: ${ai.model} is installed.`
+            : check.error ?? "Not available."}
+          {!check.available && check.models.length === 0 && (
+            <span className="muted small block">
+              Install Ollama (https://ollama.com/download), then run <code>ollama pull {ai.model}</code>.
+            </span>
+          )}
+        </p>
+      )}
       {msg && (
         <p className={msg.ok ? "ok" : "error"} role="status">
           {msg.text}

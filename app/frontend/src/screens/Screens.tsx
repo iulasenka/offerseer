@@ -4,9 +4,6 @@ export const Dashboard = () => (
   <Placeholder title="Dashboard" stage={4} what="funnel, conversion rates with confidence ranges, channels." />
 );
 
-export const Review = () => (
-  <Placeholder title="Review queue" stage={3} what="emails the app wasn't sure about, for you to confirm." />
-);
 export const Documents = () => (
   <Placeholder title="Documents" stage={5} what="base resumes, tailored copies and cover letters." />
 );

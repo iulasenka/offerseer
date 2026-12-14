@@ -65,7 +65,9 @@ class GmailService:
         device_id: str,
         client_factory: Callable[[], MailClient] = ImapGmailClient,
         interval: timedelta = SYNC_INTERVAL,
+        on_new_emails: Callable[[], None] | None = None,
     ):
+        self.on_new_emails = on_new_emails
         self.device_id = device_id
         self.client_factory = client_factory
         self.interval = interval
@@ -387,6 +389,8 @@ class GmailService:
         self._update(**fields)
         if imported or row["last_success_at"] is None:
             self._event("synced", f"{imported} new email{'s' if imported != 1 else ''}")
+        if imported and self.on_new_emails:
+            self.on_new_emails()
         return {"new": imported}
 
     # ---------- scheduler ----------

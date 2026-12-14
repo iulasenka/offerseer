@@ -22,10 +22,12 @@ from pydantic import BaseModel
 from . import __version__, keystore
 from .api_applications import router as applications_router
 from .api_gmail import router as gmail_router
+from .api_review import router as review_router
 from .config import Paths
 from .db import schema_version
 from .device import get_device, set_profile_override
 from .gmail_client import ImapGmailClient, MailClient
+from .llm import Ollama
 from .state import Core, State
 
 ALLOWED_ORIGINS = [
@@ -51,14 +53,16 @@ def create_app(
     token: str,
     mail_client_factory: Callable[[], MailClient] = ImapGmailClient,
     background_sync: bool = True,
+    ollama_factory: Callable[..., Ollama] = Ollama,
 ) -> FastAPI:
     if len(token) < 32:
         raise ValueError("token too short")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.core = State(paths, token, mail_client_factory)
+        app.state.core = State(paths, token, mail_client_factory, ollama_factory)
         if background_sync:
+            app.state.core.triage.start()
             app.state.core.gmail.start()
         try:
             yield
@@ -93,6 +97,7 @@ def create_app(
 
     app.include_router(applications_router)
     app.include_router(gmail_router)
+    app.include_router(review_router)
 
     @app.get("/api/health")
     def health(s: Core) -> dict:

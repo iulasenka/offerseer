@@ -59,8 +59,10 @@ func (a *App) SaveTextFile(defaultName, content string) (string, error) {
 	return path, nil
 }
 
-// Pages the UI may open in your browser (setup help). Anything else is refused.
-var openableHosts = map[string]bool{"myaccount.google.com": true, "support.google.com": true}
+// Pages the UI may open in your browser (setup help, an email in Gmail). Anything else is refused.
+var openableHosts = map[string]bool{
+	"myaccount.google.com": true, "support.google.com": true, "mail.google.com": true,
+}
 
 // OpenURL opens an https link to an allowed page in your default browser.
 func (a *App) OpenURL(link string) error {

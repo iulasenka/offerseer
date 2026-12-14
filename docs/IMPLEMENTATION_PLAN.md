@@ -93,19 +93,33 @@ Run `make dev`, open **Connections**. Google account preparation and troubleshoo
 
 **What's built**
 
-- **Rule-based classification:** ATS templates (Greenhouse, Lever, Workday and others), with each email sorted as a receipt, rejection, interview invite, scheduling, recruiter outreach or offer.
-- **Local LLM (Ollama, ~8B model):** a fallback on the workstation for emails the rules don't recognise.
-- **Matching:** emails are matched to applications. A receipt creates an application in Acknowledged; a recruiter email creates one in Approached.
-- **Automatic moves:** stages only move forward automatically. Reopening by email always goes to the review queue.
-- **Review queue:** confirm or correct, with the reason the app wasn't sure. Your corrections become new rules.
-- **On the Surface (light profile):** emails the rules can't handle wait in the review queue, or until the workstation processes them in Stage 7.
+- **Reading emails:** each imported email is turned into readable text. HTML is converted, and quoted earlier messages ("On … wrote:") are cut off, so a reply is judged by what's new in it.
+- **Rule-based classification:** emails are recognised by hiring-system senders (Greenhouse, Lever, Workday, Ashby and 20 more), job boards and wording. Each email is sorted as a receipt, rejection, interview invite, scheduling, offer, recruiter outreach, feedback or not job-related, and the company and role are read from the subject and first lines. Rejections are checked before receipts. Job alerts and newsletters are ignored.
+- **Local AI (Ollama, ~8B model):** a fallback on the compute device for emails the rules don't recognise. It talks only to Ollama on localhost and refuses any other address, and its output is constrained to a JSON schema. If the rules and the AI disagree, the email goes to review showing both opinions. On a light device, or with local AI off or not running, unrecognised emails go straight to review.
+- **Matching:** an email is matched to an application by its Gmail thread, then by company (and role). A receipt with no match creates an application in Acknowledged; recruiter outreach creates one in Approached. Emails are processed oldest first, so stages move in the order things happened.
+- **Automatic moves:** stages only move forward automatically: receipt → Acknowledged, first invite → Screening, next invite → Interviewing, offer → Offer, rejection → Rejected. An older email never moves anything back. An email from the company also resets the ghosting timer, and it undoes a "Ghosted" that its date proves wrong.
+- **Review queue:** anything uncertain lands here, with the reason the app wasn't sure. That includes low confidence, several matching applications, no matching application, and reopening a closed or paused application, which always needs you. You confirm or correct the type, the application (or create one) and the stage. "Treat similar emails from this sender the same way" saves a rule that's applied to future emails and to the rest of the queue.
+- **Application timeline:** shows the emails behind each application, with "Open in Gmail ↗" and "Wrong? Send to review". The latter undoes the automatic stage change if it's still the latest.
+- **Settings → Local AI:** turn it on or off, choose the model, and check whether Ollama is running.
+
+**Before you start (optional, for local AI on the workstation)**
+
+```sh
+curl -fsSL https://ollama.com/install.sh | sh   # installs Ollama as a local service
+ollama pull llama3.1:8b                          # ~5 GB, once
+```
+
+Then **Settings → Local AI → Check Ollama** should say *Ready*. Without Ollama everything still works; more emails go to the review queue.
 
 **How you validate**
 
-- [ ] After importing your inbox, the Applications list is built automatically. Compare it against what you know you applied to.
-- [ ] Check a sample of 30 emails, then tally correct / wrong / sent to review. The target is ≥90% correct or sent to review, with no wrong automatic moves backwards.
-- [ ] Correcting an email in the review queue updates the application, and a similar email arriving later is handled correctly.
-- [ ] No network traffic goes anywhere except Gmail and localhost. Check with `ss -tp` or a firewall log.
+Run `make dev`. Emails already imported in Stage 2 are processed at launch, and new ones after each Gmail check (or click **Sort N new emails** on the Review queue).
+
+- [ ] The Applications list fills in from your emails. Compare it against what you know you applied to. Open a few and check the emails on their timeline.
+- [ ] Check a sample of 30 emails, then tally correct / wrong / sent to review. The target is ≥90% correct or sent to review, with no wrong automatic moves backwards. Use **Wrong? Send to review** on anything wrong.
+- [ ] In the Review queue, correct an email and tick **Treat similar emails from this sender the same way**. The application updates, and a similar email from that sender later is handled without asking (its timeline entry says "sorted by your rule").
+- [ ] No network traffic goes anywhere except Gmail and localhost. Check with `ss -tp | grep -v 127.0.0.1` while the app runs: only `imap.gmail.com:993` should appear.
+- [ ] Optional: stop Ollama (`sudo systemctl stop ollama`). Unrecognised emails go to review, saying the local AI isn't running.
 
 ## Stage 4: Dashboard & analytics
 *Part of M2.*

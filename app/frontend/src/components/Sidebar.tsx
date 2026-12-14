@@ -19,7 +19,8 @@ const PROFILE_TEXT = { compute: "Compute device · runs local AI", light: "Light
 export function Sidebar() {
   const { settings, error } = useSettings();
   const { apps } = useApplications();
-  const { problems } = useConnections();
+  const { problems, triage } = useConnections();
+  const toReview = triage?.counts.review ?? 0;
   return (
     <nav className="nav" aria-label="Main">
       <div className="brand">
@@ -32,6 +33,11 @@ export function Sidebar() {
           {item.to === "/applications" && apps && apps.length > 0 && (
             <span className="nav-count" aria-label={`${apps.length} applications`}>
               {apps.length}
+            </span>
+          )}
+          {item.to === "/review" && toReview > 0 && (
+            <span className="nav-count" aria-label={`${toReview} to review`}>
+              {toReview}
             </span>
           )}
           {item.to === "/connections" && problems.length > 0 && (

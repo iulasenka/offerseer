@@ -43,3 +43,4 @@ ignore = ["S101"]  # assert is fine in tests
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106"]  # fake passwords in tests
+"src/offerseer_core/classify.py" = ["E501"]  # regex tables read better on one line

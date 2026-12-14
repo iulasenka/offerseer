@@ -13,6 +13,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, timedelta
+from urllib.parse import quote
 
 from . import stages as st
 from .db import utcnow
@@ -126,7 +127,14 @@ def _field_values(conn: sqlite3.Connection, f: ApplicationFields) -> dict:
 
 
 def create_application(
-    conn: sqlite3.Connection, data: ApplicationCreate, *, source: str = "you", today: date | None = None
+    conn: sqlite3.Connection,
+    data: ApplicationCreate,
+    *,
+    source: str = "you",
+    today: date | None = None,
+    source_item_id: str | None = None,
+    confidence: float | None = None,
+    user_verified: bool | None = None,
 ) -> str:
     today = today or date.today()
     stage_on = data.stage_on or data.applied_on or today
@@ -147,7 +155,10 @@ def create_application(
             f"INSERT INTO application ({cols}) VALUES ({', '.join('?' * len(values))})",  # noqa: S608 - fixed columns
             tuple(values.values()),
         )
-        _insert_event(conn, app_id, None, data.stage, _at(stage_on, today), source)
+        _insert_event(
+            conn, app_id, None, data.stage, _at(stage_on, today), source,
+            source_item_id=source_item_id, confidence=confidence, user_verified=user_verified,
+        )  # fmt: skip
         _recompute(conn, app_id)
     return app_id
 
@@ -187,15 +198,21 @@ def _insert_event(
     *,
     note: str | None = None,
     is_correction: bool = False,
-) -> None:
+    source_item_id: str | None = None,
+    confidence: float | None = None,
+    user_verified: bool | None = None,
+) -> str:
+    event_id = new_ulid()
+    verified = (source == "you") if user_verified is None else user_verified
     conn.execute(
         "INSERT INTO stage_event (id, application_id, from_stage, to_stage, occurred_at, recorded_at, source, "
-        "user_verified, is_correction, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "source_item_id, confidence, user_verified, is_correction, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
-            new_ulid(), app_id, from_stage, to_stage, occurred_at, utcnow(), source,
-            1 if source == "you" else 0, 1 if is_correction else 0, note,
+            event_id, app_id, from_stage, to_stage, occurred_at, utcnow(), source, source_item_id, confidence,
+            1 if verified else 0, 1 if is_correction else 0, note,
         ),
     )  # fmt: skip
+    return event_id
 
 
 def _events(conn: sqlite3.Connection, app_id: str) -> list[sqlite3.Row]:
@@ -235,7 +252,11 @@ def move(
     correction: bool = False,
     source: str = "you",
     today: date | None = None,
-) -> None:
+    source_item_id: str | None = None,
+    confidence: float | None = None,
+    user_verified: bool | None = None,
+    allow_any: bool = False,
+) -> str:
     today = today or date.today()
     day = occurred_on or today
     if day > today:
@@ -256,20 +277,22 @@ def move(
             remaining = events[:-1]
             earliest = _day(remaining[-1]["occurred_at"]) if remaining else None
         else:
-            if not st.is_allowed(current, closed_from, to_stage):
+            if not allow_any and not st.is_allowed(current, closed_from, to_stage):
                 raise InvalidMove(f"can't move from {current} to {to_stage}")
             earliest = _day(events[-1]["occurred_at"])
 
         if earliest and day < earliest:
             raise InvalidMove(f"the date can't be before the previous stage change ({earliest.isoformat()})")
 
-        _insert_event(
+        event_id = _insert_event(
             conn, app_id, current, to_stage, _at(day, today), source,
-            note=_clean_note(note), is_correction=correction,
+            note=_clean_note(note), is_correction=correction, source_item_id=source_item_id,
+            confidence=confidence, user_verified=user_verified,
         )  # fmt: skip
         if app["applied_on"] is None and to_stage in st.RANK and st.RANK[to_stage] >= st.RANK["Applied"]:
             conn.execute("UPDATE application SET applied_on = ? WHERE id = ?", (day.isoformat(), app_id))
         _recompute(conn, app_id)
+    return event_id
 
 
 def _clean_note(note: str | None) -> str | None:
@@ -321,8 +344,9 @@ def set_ghosting(conn: sqlite3.Connection, settings: GhostingSettings) -> None:
 def run_ghost_timer(conn: sqlite3.Connection, today: date | None = None) -> int:
     """Move silent applications to Ghosted. Returns how many moved.
 
-    Silence is measured from the latest stage change (the latest evidence of progress). Your own notes
-    don't count as a reply. Offers are never ghosted: the next move is yours.
+    Silence is measured from the latest stage change or job-related email linked to the application
+    (the latest evidence they're still talking to you). Your own notes don't count as a reply. Offers are
+    never ghosted: the next move is yours.
     """
     today = today or date.today()
     cfg = get_ghosting(conn)
@@ -330,15 +354,18 @@ def run_ghost_timer(conn: sqlite3.Connection, today: date | None = None) -> int:
     rows = [
         r
         for r in conn.execute(
-            "SELECT a.id, a.current_stage, MAX(e.occurred_at) AS last_at FROM application a "
-            "JOIN stage_event e ON e.application_id = a.id AND e.superseded = 0 GROUP BY a.id"
+            "SELECT a.id, a.current_stage, MAX(e.occurred_at) AS last_event_at, "
+            " (SELECT MAX(m.sent_at) FROM email_triage t JOIN email m ON m.source_item_id = t.source_item_id"
+            "  WHERE t.application_id = a.id AND t.status IN ('auto', 'confirmed')) AS last_email_at "
+            "FROM application a JOIN stage_event e ON e.application_id = a.id AND e.superseded = 0 GROUP BY a.id"
         )
         if r["current_stage"] in watched
     ]
     moved = 0
     for r in rows:
         days = cfg.after_interview_days if r["current_stage"] in GHOST_AFTER_INTERVIEW else cfg.after_apply_days
-        due = _day(r["last_at"]) + timedelta(days=days)
+        last_at = max(r["last_event_at"], r["last_email_at"] or "")
+        due = _day(last_at) + timedelta(days=days)
         if due <= today:
             with tx(conn):
                 _insert_event(
@@ -429,6 +456,20 @@ def get_application(conn: sqlite3.Connection, app_id: str) -> dict:
         for e in events
     ]  # fmt: skip
     timeline += [{"kind": "note", "id": n["id"], "occurred_at": n["occurred_at"], "text": n["text"]} for n in notes]
+    emails = conn.execute(
+        "SELECT m.source_item_id, m.subject, m.from_name, m.from_addr, m.sent_at, m.gm_msgid, m.account, t.label, "
+        " t.status, t.method, t.stage_event_id FROM email_triage t JOIN email m ON m.source_item_id = t.source_item_id "
+        "WHERE t.application_id = ? AND t.status IN ('auto', 'confirmed')",
+        (app_id,),
+    ).fetchall()
+    timeline += [
+        {
+            "kind": "email", "id": m["source_item_id"], "occurred_at": m["sent_at"] or "", "subject": m["subject"],
+            "from": m["from_name"] or m["from_addr"], "label": m["label"], "method": m["method"],
+            "stage_event_id": m["stage_event_id"], "gmail_url": gmail_url(m["account"], m["gm_msgid"]),
+        }
+        for m in emails
+    ]  # fmt: skip
     timeline.sort(key=lambda t: t["occurred_at"], reverse=True)
     return {
         **_summary(row),
@@ -455,6 +496,13 @@ def get_application(conn: sqlite3.Connection, app_id: str) -> dict:
         ],
         "timeline": timeline,
     }
+
+
+def gmail_url(account: str | None, msgid: str | None) -> str | None:
+    """Link that opens the email in Gmail in your browser."""
+    if not msgid or not msgid.isdigit():
+        return None
+    return f"https://mail.google.com/mail/?authuser={quote(account or '', safe='')}#all/{int(msgid):x}"
 
 
 def suggestions(conn: sqlite3.Connection) -> dict:

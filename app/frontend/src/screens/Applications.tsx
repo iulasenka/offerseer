@@ -4,6 +4,7 @@ import { ApplicationForm } from "../components/ApplicationForm";
 import { Funnel } from "../components/Funnel";
 import { StageChip } from "../components/StageChip";
 import { useApplications } from "../lib/applications";
+import { useConnections } from "../lib/connections";
 import { applicationsApi, CHANNEL_LABEL, type ApplicationDetail as Detail, type Channel } from "../lib/core";
 import { applyFilters, countNow, NO_FILTERS, shortDate, todayIso, type Filters } from "../lib/pipeline";
 import { saveTextFile } from "../lib/save";
@@ -27,9 +28,11 @@ export function Applications() {
   const [detailKey, setDetailKey] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
 
+  const generation = useConnections().triage?.generation;
   useEffect(() => {
-    void reload(); // pick up changes made elsewhere (e.g. make seed) whenever you open the screen
-  }, [reload]);
+    // Pick up changes made elsewhere: opening the screen, make seed, or emails just processed.
+    void reload();
+  }, [reload, generation]);
 
   const rows = useMemo(() => (apps ? applyFilters(apps, filters) : []), [apps, filters]);
   const now = useMemo(() => countNow(apps ?? []), [apps]);

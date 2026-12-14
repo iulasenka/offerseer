@@ -4,7 +4,15 @@ import { vi } from "vitest";
 import { AppRoutes } from "./App";
 import { ApplicationsProvider } from "./lib/applications";
 import { ConnectionsProvider } from "./lib/connections";
-import type { ApplicationDetail, ApplicationSummary, GmailConnection, GmailStatus, Settings } from "./lib/core";
+import type {
+  ApplicationDetail,
+  ApplicationSummary,
+  GmailConnection,
+  GmailStatus,
+  ReviewDetail,
+  Settings,
+  TriageStatus,
+} from "./lib/core";
 import { SettingsProvider } from "./lib/settings";
 
 export const TOKEN = "x".repeat(43);
@@ -71,10 +79,36 @@ export function gmailStatus(connection: GmailConnection | null = null, extra: Pa
   };
 }
 
+export function triageStatus(review = 0, extra: Partial<TriageStatus> = {}): TriageStatus {
+  return {
+    counts: { auto: 40, review, confirmed: 0, ignored: 12, waiting: 0 }, unprocessed: 0,
+    progress: { running: false, total: 0, done: 0 }, generation: 1,
+    local_ai: { enabled: true, model: "llama3.1:8b", profile: "compute", used: true }, ...extra,
+  };
+}
+
+export function reviewItem(id: string, extra: Partial<ReviewDetail> = {}): ReviewDetail {
+  return {
+    id, subject: "Next steps for your application", from_name: "Talent team", from_addr: "talent@quarryhealth.example",
+    sent_at: "2026-12-12T16:04:00Z", label: "interview_invite", confidence: 0.58,
+    reason: "no hiring-system template matched; the local AI read it as an interview invite (58%)",
+    company: "Quarry Health", candidate_count: 1, ats: null,
+    body_text: "Could you share your availability for a 60-minute conversation?", status: "review", method: "llm",
+    role_title: null, application_id: "q1", proposed_stage: "Interviewing", gmail_url: "https://mail.google.com/mail/?authuser=me#all/1a",
+    candidates: [{ id: "q1", company: "Quarry Health", role_title: "Analytics Lead", current_stage: "Screening",
+      allowed_moves: [{ to: "Interviewing", kind: "forward" }, { to: "Rejected", kind: "close" }] }],
+    ...extra,
+  };
+}
+
 type Call = { method: string; path: string; body: unknown; headers: Headers };
 
 /** An in-memory stand-in for the Python core's HTTP API. */
-export function fakeCore(apps: ApplicationSummary[] = [], gmailStart: GmailStatus = gmailStatus()) {
+export function fakeCore(
+  apps: ApplicationSummary[] = [],
+  gmailStart: GmailStatus = gmailStatus(),
+  reviewStart: ReviewDetail[] = [],
+) {
   vi.stubEnv("VITE_CORE_URL", "http://127.0.0.1:9");
   vi.stubEnv("VITE_CORE_TOKEN", TOKEN);
   const calls: Call[] = [];
@@ -83,6 +117,9 @@ export function fakeCore(apps: ApplicationSummary[] = [], gmailStart: GmailStatu
   let ghosting = { after_apply_days: 30, after_interview_days: 14 };
   const json = (body: unknown, status = 200) => Response.json(body, { status });
   const gmail = structuredClone(gmailStart);
+  const review = structuredClone(reviewStart);
+  let localAI = { enabled: true, model: "llama3.1:8b", url: "http://127.0.0.1:11434" };
+  const triage = () => triageStatus(review.length);
   const authError = (message: string) => json({ detail: { kind: "auth", message } }, 400);
 
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -93,6 +130,25 @@ export function fakeCore(apps: ApplicationSummary[] = [], gmailStart: GmailStatu
 
     if (path === "/api/settings") return json(settings);
     if (path === "/api/gmail/status") return json(gmail);
+    if (path === "/api/triage/status" || path === "/api/triage/run") return json(triage());
+    if (path === "/api/review") return json({ items: review });
+    const rv = path.match(/^\/api\/review\/([^/]+)(\/confirm)?$/);
+    if (rv) {
+      const item = review.find((r) => r.id === decodeURIComponent(rv[1]));
+      if (!item) return json({ detail: "no email" }, 404);
+      if (rv[2]) {
+        review.splice(review.indexOf(item), 1);
+        return json(triage());
+      }
+      return json(item);
+    }
+    if (path.startsWith("/api/emails/")) return json(reviewItem("x"));
+    if (path === "/api/settings/local-ai") {
+      if (method === "PUT") localAI = body;
+      return json(localAI);
+    }
+    if (path === "/api/settings/local-ai/test")
+      return json({ available: false, models: [], model_installed: false, error: "Ollama isn't reachable" });
     if (path === "/api/gmail/connect") {
       if (body.app_password !== "abcd efgh ijkl mnop") return authError("Google didn't accept this address and app password.");
       gmail.connection = gmailConnection({ account: body.address, status: "setup", email_count: 0, last_check_at: null });
@@ -160,7 +216,7 @@ export function fakeCore(apps: ApplicationSummary[] = [], gmailStart: GmailStatu
     return json({ detail: "not found" }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { calls, list, fetchMock, gmail };
+  return { calls, list, fetchMock, gmail, review };
 }
 
 export function renderAt(path: string) {

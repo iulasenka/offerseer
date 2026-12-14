@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { applicationsApi, CHANNEL_LABEL, type ApplicationDetail as Detail, type MoveKind } from "../lib/core";
+import { applicationsApi, CHANNEL_LABEL, LABEL_TEXT, reviewApi, type ApplicationDetail as Detail, type MoveKind } from "../lib/core";
+import { openExternal } from "../lib/external";
 import { FUNNEL, RANK, shortDate, todayIso } from "../lib/pipeline";
 import { ALL_STAGES } from "../theme/stages";
 import { StageChip } from "./StageChip";
@@ -28,6 +29,7 @@ function moveLabel(to: string, kind: MoveKind): string {
 }
 
 const SOURCE_LABEL = { you: "you", timer: "automatic", email: "from email", seed: "sample data" } as const;
+const METHOD_LABEL = { rule: "sorted by rules", learned: "sorted by your rule", llm: "sorted by local AI", you: "you confirmed" };
 
 export function ApplicationDetail({ appId, onChanged, onEdit, onDeleted, onClose }: Props) {
   const [d, setD] = useState<Detail | null>(null);
@@ -215,6 +217,34 @@ export function ApplicationDetail({ appId, onChanged, onEdit, onDeleted, onClose
                     {t.from_stage === null ? "Created" : t.is_correction ? "Corrected" : t.source === "timer" ? "Automatic" : "Moved"}
                     <span className="muted small"> · {SOURCE_LABEL[t.source]}</span>
                     {t.note && <span className="tl-note">{t.note}</span>}
+                  </>
+                ) : t.kind === "email" ? (
+                  <>
+                    <span className="tl-email">✉ {t.subject ?? "(no subject)"}</span>
+                    <span className="muted small block">
+                      {t.from} · {LABEL_TEXT[t.label]} · {METHOD_LABEL[t.method]}
+                    </span>
+                    <span className="tl-actions">
+                      {t.gmail_url && (
+                        <button type="button" className="link-btn small" onClick={() => void openExternal(t.gmail_url!)}>
+                          Open in Gmail ↗
+                        </button>
+                      )}
+                      {t.method !== "you" && (
+                        <button
+                          type="button"
+                          className="link-btn small"
+                          onClick={() =>
+                            void run(async () => {
+                              await reviewApi.sendToReview(t.id);
+                              return applicationsApi.get(d.id);
+                            })
+                          }
+                        >
+                          Wrong? Send to review
+                        </button>
+                      )}
+                    </span>
                   </>
                 ) : (
                   <>
