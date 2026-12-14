@@ -1,7 +1,9 @@
 import { HashRouter, Navigate, Route, Routes } from "react-router";
 import { Sidebar } from "./components/Sidebar";
+import { ApplicationsProvider } from "./lib/applications";
 import { SettingsProvider } from "./lib/settings";
-import { Applications, Connections, Dashboard, Documents, Gaps, Interviews, Privacy, Review } from "./screens/Screens";
+import { Connections, Dashboard, Documents, Gaps, Interviews, Privacy, Review } from "./screens/Screens";
+import { Applications } from "./screens/Applications";
 import { SettingsScreen } from "./screens/Settings";
 
 export function AppRoutes() {
@@ -31,9 +33,11 @@ export function AppRoutes() {
 export function App() {
   return (
     <SettingsProvider>
-      <HashRouter>
-        <AppRoutes />
-      </HashRouter>
+      <ApplicationsProvider>
+        <HashRouter>
+          <AppRoutes />
+        </HashRouter>
+      </ApplicationsProvider>
     </SettingsProvider>
   );
 }

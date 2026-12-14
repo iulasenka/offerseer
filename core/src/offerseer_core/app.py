@@ -10,21 +10,21 @@ Security model:
 from __future__ import annotations
 
 import hmac
-import sqlite3
-import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from . import __version__, keystore
+from .api_applications import router as applications_router
 from .config import Paths
-from .db import connect, migrate, schema_version
-from .device import detect_hardware, get_device, local_device_id, register_local_device, set_profile_override
+from .db import schema_version
+from .device import get_device, set_profile_override
+from .state import Core, State
 
 ALLOWED_ORIGINS = [
     "wails://wails",  # Wails webview on Linux
@@ -36,28 +36,8 @@ ALLOWED_ORIGINS = [
     "http://localhost:1420",  # Vite dev server (make dev-web)
     "http://127.0.0.1:1420",
 ]
-
-
-class State:
-    def __init__(self, paths: Paths, token: str):
-        self.paths = paths.ensure()
-        self.token = token
-        self.lock = threading.Lock()
-        self.conn: sqlite3.Connection = connect(paths.db_path)
-        self.applied_migrations = migrate(self.conn)
-        self.hardware = detect_hardware()
-        self.device_id = local_device_id(paths.data_dir)
-        register_local_device(self.conn, self.device_id, self.hardware)
-
-    def close(self) -> None:
-        self.conn.close()
-
-
-def _core(request: Request) -> State:
-    return request.app.state.core
-
-
-Core = Annotated[State, Depends(_core)]
+# `wails dev` on Linux serves the window from wails://wails.localhost:<dev server port>.
+ALLOWED_ORIGIN_REGEX = r"^wails://wails(\.localhost(:\d{1,5})?)?$"
 
 
 class ProfileUpdate(BaseModel):
@@ -87,6 +67,7 @@ def create_app(paths: Paths, token: str) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
+        allow_origin_regex=ALLOWED_ORIGIN_REGEX,
         allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
@@ -100,6 +81,8 @@ def create_app(paths: Paths, token: str) -> FastAPI:
         if not hmac.compare_digest(supplied.encode(), token.encode()):
             return JSONResponse({"detail": "missing or invalid token"}, status_code=401)
         return await call_next(request)
+
+    app.include_router(applications_router)
 
     @app.get("/api/health")
     def health(s: Core) -> dict:

@@ -48,7 +48,18 @@ export class CoreError extends Error {
   }
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** Turn FastAPI error details (a string, or a list of validation errors) into one readable sentence. */
+export function describeError(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    return detail
+      .map((d) => String((d as { msg?: string }).msg ?? d).replace(/^Value error, /, ""))
+      .join("; ");
+  }
+  return JSON.stringify(detail);
+}
+
+async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const { baseUrl, token } = await getConnection();
   const res = await fetch(baseUrl + path, {
     ...init,
@@ -59,15 +70,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     },
   });
   if (!res.ok) {
-    let detail = res.statusText;
+    let detail: unknown = res.statusText;
     try {
       detail = (await res.json()).detail ?? detail;
     } catch {
       /* not JSON */
     }
-    throw new CoreError(typeof detail === "string" ? detail : JSON.stringify(detail), res.status);
+    throw new CoreError(describeError(detail), res.status);
   }
-  return res.json() as Promise<T>;
+  return res;
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await request(path, init);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+export async function apiText(path: string): Promise<string> {
+  return (await request(path)).text();
 }
 
 export type Profile = "compute" | "light";
@@ -98,4 +118,110 @@ export const coreApi = {
       body: JSON.stringify({ profile_override }),
     }),
   keyringTest: () => api<KeyringTest>("/api/settings/keyring-test", { method: "POST" }),
+};
+
+// ------------------------------------------------------------------ applications (Stage 1)
+
+export type Channel = "job_board" | "company_site" | "referral" | "recruiter" | "network";
+export type WorkMode = "onsite" | "hybrid" | "remote";
+export type RecruiterType = "in_house" | "agency";
+export type MoveKind = "forward" | "accept" | "pause" | "close" | "resume" | "reopen";
+
+export const CHANNEL_LABEL: Record<Channel, string> = {
+  job_board: "Job board",
+  company_site: "Company website",
+  referral: "Referral",
+  recruiter: "Recruiter",
+  network: "Network",
+};
+
+export type ApplicationSummary = {
+  id: string;
+  company: string;
+  company_disclosed: boolean;
+  role_title: string;
+  channel: Channel;
+  via: string | null;
+  location: string | null;
+  work_mode: WorkMode | null;
+  current_stage: string;
+  closed_from_stage: string | null;
+  furthest_stage: string;
+  applied_on: string | null;
+  last_activity_at: string | null;
+  created_at: string;
+};
+
+export type ApplicationFields = {
+  company: string | null;
+  role_title: string;
+  channel: Channel;
+  job_board: string | null;
+  referrer_name: string | null;
+  recruiter_name: string | null;
+  recruiter_organisation: string | null;
+  recruiter_type: RecruiterType | null;
+  client_disclosed: boolean;
+  location: string | null;
+  work_mode: WorkMode | null;
+  job_url: string | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  notes: string | null;
+  applied_on: string | null;
+};
+
+export type ApplicationCreate = ApplicationFields & { stage: string; stage_on: string | null };
+
+export type TimelineItem =
+  | {
+      kind: "stage";
+      id: string;
+      occurred_at: string;
+      from_stage: string | null;
+      to_stage: string;
+      source: "you" | "timer" | "email" | "seed";
+      is_correction: boolean;
+      note: string | null;
+    }
+  | { kind: "note"; id: string; occurred_at: string; text: string };
+
+export type ApplicationDetail = ApplicationSummary & {
+  fields: ApplicationFields;
+  allowed_moves: { to: string; kind: MoveKind }[];
+  timeline: TimelineItem[];
+};
+
+export type Suggestions = {
+  companies: string[];
+  referrers: string[];
+  recruiters: { name: string; organisation: string | null }[];
+  job_boards: string[];
+};
+
+export type Ghosting = { after_apply_days: number; after_interview_days: number };
+
+export type MoveRequest = { to_stage: string; occurred_on?: string | null; note?: string | null; correction?: boolean };
+
+const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+
+export const applicationsApi = {
+  list: () => api<{ applications: ApplicationSummary[]; newly_ghosted: number }>("/api/applications"),
+  get: (id: string) => api<ApplicationDetail>(`/api/applications/${encodeURIComponent(id)}`),
+  create: (body: ApplicationCreate) => api<ApplicationDetail>("/api/applications", json("POST", body)),
+  update: (id: string, body: ApplicationFields) =>
+    api<ApplicationDetail>(`/api/applications/${encodeURIComponent(id)}`, json("PUT", body)),
+  remove: (id: string) => api<void>(`/api/applications/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  move: (id: string, body: MoveRequest) =>
+    api<ApplicationDetail>(`/api/applications/${encodeURIComponent(id)}/moves`, json("POST", body)),
+  addNote: (id: string, text: string, occurred_on?: string | null) =>
+    api<ApplicationDetail>(`/api/applications/${encodeURIComponent(id)}/notes`, json("POST", { text, occurred_on })),
+  deleteNote: (id: string, noteId: string) =>
+    api<ApplicationDetail>(`/api/applications/${encodeURIComponent(id)}/notes/${encodeURIComponent(noteId)}`, {
+      method: "DELETE",
+    }),
+  suggestions: () => api<Suggestions>("/api/applications/suggestions"),
+  exportCsv: () => apiText("/api/applications/export.csv"),
+  getGhosting: () => api<Ghosting>("/api/settings/ghosting"),
+  setGhosting: (body: Ghosting) => api<Ghosting>("/api/settings/ghosting", json("PUT", body)),
 };

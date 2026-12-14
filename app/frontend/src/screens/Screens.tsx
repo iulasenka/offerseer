@@ -1,27 +1,7 @@
 import { Placeholder } from "../components/Placeholder";
-import { StageChip } from "../components/StageChip";
-import { GROUP_LABEL, STAGE_GROUPS, type StageGroup } from "../theme/stages";
 
 export const Dashboard = () => (
   <Placeholder title="Dashboard" stage={4} what="funnel, conversion rates with confidence ranges, channels." />
-);
-
-export const Applications = () => (
-  <Placeholder title="Applications" stage={1} what="add and edit applications, the pipeline funnel, filters and the table.">
-    <h2>Stage colour code</h2>
-    <div className="legend">
-      {(Object.keys(STAGE_GROUPS) as StageGroup[]).map((g) => (
-        <div key={g} className="legend-row">
-          <span className="legend-label">{GROUP_LABEL[g]}</span>
-          <span className="chips">
-            {STAGE_GROUPS[g].map((s) => (
-              <StageChip key={s} stage={s} />
-            ))}
-          </span>
-        </div>
-      ))}
-    </div>
-  </Placeholder>
 );
 
 export const Review = () => (

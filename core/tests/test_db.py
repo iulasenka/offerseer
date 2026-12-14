@@ -27,13 +27,14 @@ def test_pragmas(tmp_path):
 def test_failed_migration_rolls_back(tmp_path, monkeypatch):
     conn = db.connect(tmp_path / "x.sqlite3")
     db.migrate(conn)
+    before = db.schema_version(conn)
     bad = [*db.available_migrations(), (999, "0999_bad.sql", "CREATE TABLE ok_table (a INT); NOT VALID SQL")]
     monkeypatch.setattr(db, "available_migrations", lambda: bad)
     with pytest.raises(sqlite3.OperationalError):
         db.migrate(conn)
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert "ok_table" not in tables
-    assert db.schema_version(conn) == 1
+    assert db.schema_version(conn) == before
 
 
 def test_device_profile_check_constraint(tmp_path):

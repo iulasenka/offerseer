@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { coreApi, type KeyringTest, type Profile } from "../lib/core";
+import { useEffect, useState } from "react";
+import { applicationsApi, coreApi, type Ghosting, type KeyringTest, type Profile } from "../lib/core";
+import { useApplications } from "../lib/applications";
 import { useSettings } from "../lib/settings";
 
 const PROFILE_LABEL: Record<Profile, string> = { compute: "Compute", light: "Light" };
@@ -137,7 +138,67 @@ export function SettingsScreen() {
         )}
       </section>
 
+      <GhostingSettings />
+
       <p className="muted small">OfferSeer {settings.version}</p>
     </>
+  );
+}
+
+function GhostingSettings() {
+  const { reload } = useApplications();
+  const [g, setG] = useState<Ghosting | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    applicationsApi.getGhosting().then(setG, (e) => setMsg({ ok: false, text: String(e.message ?? e) }));
+  }, []);
+
+  if (!g) return null;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      setG(await applicationsApi.setGhosting(g!));
+      setMsg({ ok: true, text: "Saved. Applications are checked again now." });
+      await reload();
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
+  const field = (key: keyof Ghosting, label: string) => (
+    <label>
+      {label}
+      <span className="inline-input">
+        <input
+          type="number"
+          min={1}
+          max={365}
+          value={g[key]}
+          onChange={(e) => setG({ ...g, [key]: Number(e.target.value) })}
+        />{" "}
+        days
+      </span>
+    </label>
+  );
+
+  return (
+    <section className="card" aria-labelledby="ghost-h">
+      <h2 id="ghost-h">Ghosting</h2>
+      <p className="muted">An application is marked Ghosted when nothing has happened for this long.</p>
+      <form className="ghost-form" onSubmit={save}>
+        {field("after_apply_days", "After applying or a recruiter approach")}
+        {field("after_interview_days", "After a screening or interview")}
+        <button type="submit" className="btn">
+          Save
+        </button>
+      </form>
+      {msg && (
+        <p className={msg.ok ? "ok" : "error"} role="status">
+          {msg.text}
+        </p>
+      )}
+    </section>
   );
 }

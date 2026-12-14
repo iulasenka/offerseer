@@ -1,55 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
-import { AppRoutes } from "./App";
 import { StageChip } from "./components/StageChip";
 import { NAV_ITEMS } from "./components/Sidebar";
-import { resetConnectionForTests, type Settings } from "./lib/core";
-import { SettingsProvider } from "./lib/settings";
-
-const SETTINGS: Settings = {
-  version: "0.1.0",
-  schema_version: 1,
-  data_dir: "/home/me/.local/share/OfferSeer",
-  db_path: "/home/me/.local/share/OfferSeer/offerseer.sqlite3",
-  device: { id: "01J0", name: "workstation", profile: "compute", detected_profile: "compute", profile_override: null },
-  hardware: { os: "Linux 6.8", ram_gb: 31.2, gpu: "NVIDIA GeForce RTX 3080" },
-  keyring: { backend: "keyring.backends.SecretService.Keyring", available: true },
-};
-
-function mockCore() {
-  vi.stubEnv("VITE_CORE_URL", "http://127.0.0.1:9");
-  vi.stubEnv("VITE_CORE_TOKEN", "x".repeat(43));
-  const calls: { url: string; init?: RequestInit }[] = [];
-  let current = structuredClone(SETTINGS);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init?: RequestInit) => {
-      calls.push({ url, init });
-      if (url.endsWith("/api/settings/device-profile")) {
-        const { profile_override } = JSON.parse(String(init?.body));
-        current.device.profile_override = profile_override;
-        current.device.profile = profile_override ?? current.device.detected_profile;
-        return Response.json({ profile: current.device.profile, profile_override });
-      }
-      if (url.endsWith("/api/settings/keyring-test"))
-        return Response.json({ backend: "x", available: true, ok: true, error: null });
-      if (url.endsWith("/api/settings")) return Response.json(current);
-      return new Response("{}", { status: 404 });
-    }),
-  );
-  return calls;
-}
-
-function renderAt(path: string) {
-  return render(
-    <SettingsProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes />
-      </MemoryRouter>
-    </SettingsProvider>,
-  );
-}
+import { resetConnectionForTests } from "./lib/core";
+import { fakeCore, renderAt, SETTINGS, TOKEN } from "./test-utils";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -59,7 +13,7 @@ afterEach(() => {
 });
 
 test("inside the app window, the connection comes from the Go shell", async () => {
-  mockCore(); // env points elsewhere; the shell must win
+  fakeCore(); // env points elsewhere; the shell must win
   vi.unstubAllEnvs();
   const shellToken = "s".repeat(43);
   const CoreConnection = vi.fn(async () => ({ baseUrl: "http://127.0.0.1:5555", token: shellToken }));
@@ -67,13 +21,15 @@ test("inside the app window, the connection comes from the Go shell", async () =
   renderAt("/settings");
   await screen.findByTestId("profile");
   expect(CoreConnection).toHaveBeenCalledTimes(1);
-  const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
-  expect(url).toBe("http://127.0.0.1:5555/api/settings");
-  expect(new Headers(init.headers).get("Authorization")).toBe(`Bearer ${shellToken}`);
+  const urls = vi.mocked(fetch).mock.calls.map((c) => c[0]);
+  expect(urls).toContain("http://127.0.0.1:5555/api/settings");
+  for (const [, init] of vi.mocked(fetch).mock.calls as [string, RequestInit][]) {
+    expect(new Headers(init.headers).get("Authorization")).toBe(`Bearer ${shellToken}`);
+  }
 });
 
 test("sidebar has the 8 screens from the mockups plus Settings", async () => {
-  mockCore();
+  fakeCore();
   renderAt("/");
   const nav = screen.getByRole("navigation", { name: "Main" });
   const labels = within(nav).getAllByRole("link").map((a) => a.textContent);
@@ -82,15 +38,15 @@ test("sidebar has the 8 screens from the mockups plus Settings", async () => {
 });
 
 test("every request carries the per-launch token", async () => {
-  const calls = mockCore();
+  const { calls } = fakeCore();
   renderAt("/settings");
   await screen.findByTestId("profile");
   expect(calls.length).toBeGreaterThan(0);
-  for (const c of calls) expect(new Headers(c.init?.headers).get("Authorization")).toBe(`Bearer ${"x".repeat(43)}`);
+  for (const c of calls) expect(c.headers.get("Authorization")).toBe(`Bearer ${TOKEN}`);
 });
 
 test("settings shows profile and data folder, and the profile can be overridden", async () => {
-  mockCore();
+  fakeCore();
   renderAt("/settings");
   expect(await screen.findByTestId("profile")).toHaveTextContent("Compute");
   expect(screen.getByTestId("data-dir")).toHaveTextContent(SETTINGS.data_dir);
@@ -99,7 +55,7 @@ test("settings shows profile and data folder, and the profile can be overridden"
 });
 
 test("keyring test reports success", async () => {
-  mockCore();
+  fakeCore();
   renderAt("/settings");
   fireEvent.click(await screen.findByRole("button", { name: "Test keyring" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Keyring works");
@@ -118,4 +74,17 @@ test("stage chip: dot in stage colour, text stays dark", () => {
   const chip = screen.getByText("Ghosted");
   expect(chip).toHaveStyle({ background: "#FBEFE3" });
   expect(chip.querySelector(".chip-dot")).toHaveStyle({ background: "#B5600D" });
+});
+
+test("ghosting thresholds can be changed in Settings", async () => {
+  const { calls } = fakeCore();
+  renderAt("/settings");
+  const field = await screen.findByLabelText(/After applying or a recruiter approach/);
+  fireEvent.change(field, { target: { value: "21" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(/Saved\. Applications are checked again now\./)).toBeInTheDocument();
+  expect(calls.find((c) => c.method === "PUT" && c.path === "/api/settings/ghosting")?.body).toEqual({
+    after_apply_days: 21,
+    after_interview_days: 14,
+  });
 });
