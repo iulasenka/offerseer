@@ -475,7 +475,7 @@ def test_confirm_and_learn(w):
         ),
     )
     FakeOllama.up = False
-    sid = w.email("Checking in", "Hi! Can we find 30 minutes next week?", "Sam Lee <sam@pinecrest.com>", days=6)
+    sid = w.email("A question", "Hi! Can we find 30 minutes next week?", "Sam Lee <sam@pinecrest.com>", days=6)
     w.run()
     assert w.t(sid)["status"] == "review"
     w.triage.confirm(
@@ -495,7 +495,7 @@ def test_confirm_and_learn(w):
     assert ev["user_verified"] == 1 and ev["source"] == "email"
 
     # A similar email from the same sender later is handled without asking.
-    later = w.email("Checking in again", "Can we find another 30 minutes?", "Sam Lee <sam@pinecrest.com>", days=2)
+    later = w.email("A question again", "Can we find another 30 minutes?", "Sam Lee <sam@pinecrest.com>", days=2)
     w.run()
     t = w.t(later)
     assert t["method"] == "learned" and t["status"] == "auto"
@@ -567,13 +567,13 @@ def api(paths, memory_keyring):
 def test_api_review_flow(api, paths):
     w = World(paths)
     FakeOllama.up = False
-    sid = w.email("Checking in", "Hi! Can we find 30 minutes next week?", "Sam Lee <sam@pinecrest.com>", days=6)
+    sid = w.email("A question", "Hi! Can we find 30 minutes next week?", "Sam Lee <sam@pinecrest.com>", days=6)
     w.triage.close()
     api.core.triage.run()
     s = api.get("/api/triage/status").json()
     assert s["counts"]["review"] == 1 and s["unprocessed"] == 0
     [item] = api.get("/api/review").json()["items"]
-    assert item["id"] == sid and item["subject"] == "Checking in"
+    assert item["id"] == sid and item["subject"] == "A question"
     detail = api.get(f"/api/review/{sid}").json()
     assert "30 minutes" in detail["body_text"] and detail["candidates"] == []
     bad = api.post(f"/api/review/{sid}/confirm", json={"label": "interview_invite"})
@@ -632,3 +632,82 @@ def test_sqlite_schema_has_triage(paths):
     migrate(connect(paths.db_path))
     cols = [r[1] for r in conn.execute("PRAGMA table_info(email)")]
     assert "body_text" in cols
+
+
+# ---------- follow-ups ----------
+
+
+@pytest.mark.parametrize(
+    "subject,body",
+    [
+        (
+            "Reminder: complete your assessment",
+            "Just a friendly reminder to complete your online assessment by Friday.",
+        ),
+        ("Action required", "Could you please send us a copy of your right to work documents?"),
+        ("Following up", "I'm following up on my previous email - are you still interested in the role?"),
+        ("References", "Please provide two references at your earliest convenience."),
+    ],
+)
+def test_follow_up_rules(subject, body):
+    c = classify_rules(subject, body, "Brightloom Recruiting", "jobs@brightloom.com")
+    assert c.label == "follow_up" and c.confidence >= 0.8
+
+
+def test_follow_up_does_not_beat_invites_or_rejections():
+    invite = "We'd like to invite you to an interview. Please share your availability."
+    assert classify_rules("Next steps", invite, "Talent", "t@acme.com").label == "interview_invite"
+    rejection = "Unfortunately we will not be moving forward. Please let us know if you have questions."
+    assert classify_rules("Update", rejection, "Talent", "t@acme.com").label == "rejection"
+
+
+def test_follow_up_attaches_without_moving_and_resets_ghosting(w):
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Brightloom", role_title="Analyst", channel="referral", stage_on=TODAY - timedelta(days=25)
+        ),
+    )
+    sid = w.email(
+        "Reminder: complete your assessment",
+        "Just a friendly reminder to complete your online assessment.",
+        "Brightloom Recruiting <jobs@brightloom.com>",
+        days=3,
+    )
+    w.run()
+    t = w.t(sid)
+    assert (t["status"], t["label"], t["application_id"], t["stage_event_id"]) == ("auto", "follow_up", app_id, None)
+    assert w.app(app_id)["current_stage"] == "Applied"
+    assert apps.run_ghost_timer(w.conn) == 0  # they wrote 3 days ago
+
+
+def test_upgrade_resorts_review_queue_keeps_your_decisions(paths):
+    """Migration 0005: undecided review items are sorted again; confirmed ones stay."""
+    from offerseer_core.db import available_migrations
+
+    conn = connect(paths.ensure().db_path)
+    conn.execute(
+        "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+    )
+    for version, name, sql in available_migrations():
+        if version == 5:
+            break
+        conn.executescript(sql)
+        conn.execute("INSERT INTO schema_migrations VALUES (?, ?, ?)", (version, name, utcnow()))
+    world_ids = []
+    for i, (status, method) in enumerate([("review", "rule"), ("confirmed", "you"), ("review", "you")]):
+        sid = f"s{i}"
+        conn.execute("INSERT INTO source_item VALUES (?, 'email', ?, ?, ?)", (sid, sid, "0" * 64, utcnow()))
+        conn.execute(
+            "INSERT INTO email_triage (source_item_id, status, method, label, processed_at, updated_at) "
+            "VALUES (?, ?, ?, 'other', ?, ?)",
+            (sid, status, method, utcnow(), utcnow()),
+        )
+        world_ids.append(sid)
+    assert migrate(conn) == ["0005_follow_up.sql"]
+    left = [r[0] for r in conn.execute("SELECT source_item_id FROM email_triage ORDER BY 1")]
+    assert left == ["s1", "s2"]
+    conn.execute(
+        "INSERT INTO email_triage (source_item_id, status, label, processed_at, updated_at) "
+        "VALUES ('s0', 'auto', 'follow_up', 'x', 'x')"
+    )

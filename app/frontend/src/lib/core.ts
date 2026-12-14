@@ -302,6 +302,7 @@ export type EmailLabel =
   | "rejection"
   | "interview_invite"
   | "scheduling"
+  | "follow_up"
   | "offer"
   | "recruiter_outreach"
   | "feedback"
@@ -312,6 +313,7 @@ export const LABEL_TEXT: Record<EmailLabel, string> = {
   rejection: "Rejection",
   interview_invite: "Interview invite",
   scheduling: "Scheduling",
+  follow_up: "Follow-up or request",
   offer: "Offer",
   recruiter_outreach: "Recruiter outreach",
   feedback: "Feedback",

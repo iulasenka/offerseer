@@ -59,6 +59,8 @@ SYSTEM = (
     + "\n".join(f"- {k}: {v}" for k, v in LABEL_TEXT.items())
     + "\n- interview_invite means they ask to arrange a new interview or call; scheduling means a time is being"
     " confirmed, moved or sent as a calendar invite.\n"
+    "- follow_up: a reminder, a check-in, or a request for information or documents (forms, references, right to"
+    " work, assessments to complete, salary expectations) that doesn't change where the application stands.\n"
     "- other: anything not about one of the person's own applications (job alerts, newsletters, ads).\n"
     "confidence is 0..1: how sure you are about the label.\n"
     "company is the hiring company (not the hiring system such as Greenhouse or Workday, not a job board), or null.\n"

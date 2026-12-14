@@ -13,8 +13,8 @@ import re
 from dataclasses import dataclass, field
 
 LABELS = (
-    "application_received", "rejection", "interview_invite", "scheduling", "offer", "recruiter_outreach",
-    "feedback", "other",
+    "application_received", "rejection", "interview_invite", "scheduling", "follow_up", "offer",
+    "recruiter_outreach", "feedback", "other",
 )  # fmt: skip
 
 LABEL_TEXT = {
@@ -22,6 +22,7 @@ LABEL_TEXT = {
     "rejection": "Rejection",
     "interview_invite": "Interview invite",
     "scheduling": "Scheduling",
+    "follow_up": "Follow-up or request",
     "offer": "Offer",
     "recruiter_outreach": "Recruiter outreach",
     "feedback": "Feedback",
@@ -88,6 +89,19 @@ PATTERNS: list[tuple[str, float, list[re.Pattern]]] = [
         _P(r"\b(share|send|provide) (me |us )?your availability\b"), _P(r"\bnext (round|stage|step) of (the|our) (interview|process)"),
         _P(r"\b(move|moving) (you )?forward (to|with) (the )?(next|an? interview)"), _P(r"\bphone screen\b"),
         _P(r"\b(take[- ]home|coding) (assignment|challenge|test)\b"),
+    ]),
+    # Reminders, requests for information or documents, check-ins: attach to the application, no stage change.
+    # After interview_invite, so "could you share your availability" stays an invite.
+    ("follow_up", 0.82, [
+        _P(r"^.{0,40}\b(reminder|friendly reminder|gentle reminder|action required|action needed|following up|follow[- ]up|checking in|request for information|rfi)\b"),
+        _P(r"\b(just|quick|friendly|gentle) (a )?(reminder|follow[- ]up|nudge)\b"), _P(r"\b(this is a|as a) reminder\b"),
+        _P(r"\b(i('m| am)|we('re| are)|just) (following|checking) (up|in)\b"), _P(r"\bhaven'?t (heard back|received)\b"),
+        _P(r"\b(please|kindly) (complete|fill (in|out)|submit|upload|send( us)?|provide|confirm|sign|return)\b"),
+        _P(r"\b(could|can|would) you (please )?(send|provide|confirm|complete|fill|upload|let (me|us) know)\b"),
+        _P(r"\b(need|require|missing) (some |a few )?(additional|more|further) (information|details|documents?)\b"),
+        _P(r"\b(complete|finish) your (application|assessment|profile|questionnaire|form)\b"),
+        _P(r"\b(references?|right to work|work permit|background check|reference check|id verification|portfolio|work samples?|salary expectations|notice period)\b.{0,60}\b(send|provide|share|confirm|complete|need|required|request)"),
+        _P(r"\b(still|remain) interested\b"), _P(r"\b(deadline|due|expires?)\b.{0,40}\b(assessment|test|form|application|documents?)\b"),
     ]),
     ("feedback", 0.6, [_P(r"^.{0,80}\bfeedback\b"), _P(r"\binterview feedback\b")]),
     ("recruiter_outreach", 0.65, [

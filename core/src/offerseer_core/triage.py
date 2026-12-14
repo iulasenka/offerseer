@@ -185,7 +185,7 @@ def plan_for(conn: sqlite3.Connection, c: Classification, thread_id: str | None,
             if unsure_why:
                 return Plan("review", unsure_why, proposed_stage=stage, create=data)
             return Plan("auto", f"{c.reason}; new application", proposed_stage=stage, create=data)
-        if c.label in ("scheduling", "feedback"):
+        if c.label in ("scheduling", "follow_up", "feedback"):
             return Plan(
                 "review",
                 f"{LABEL_TEXT[c.label]} email, but no matching application"

@@ -98,3 +98,12 @@ test("local AI settings", async () => {
   expect(await screen.findByText(/Ollama isn't reachable/)).toBeInTheDocument();
   expect(screen.getByText(/ollama pull llama3.1:8b/)).toBeInTheDocument();
 });
+
+test("follow-up is one of the types", async () => {
+  fakeCore([], gmailStatus(), [reviewItem("f1", { label: "follow_up", proposed_stage: null })]);
+  renderAt("/review");
+  const type = await screen.findByLabelText("Type");
+  expect(type).toHaveValue("follow_up");
+  expect(within(type).getByRole("option", { name: "Follow-up or request" })).toBeInTheDocument();
+  expect(screen.getByLabelText("New stage")).toHaveValue("");
+});
