@@ -115,7 +115,7 @@ Auto-applying, scraping job boards in bulk, LinkedIn message ingestion (only ema
 ### 3.1 Architecture overview
 
 ```
-┌──────────────────────── Desktop app (Tauri 2) ───────────────────────────┐
+┌──────────────────── Desktop app (Go shell, Wails v2) ────────────────────┐
 │  UI: React + TypeScript  (dashboards, timeline, review queue, coaching)  │
 │            │  HTTP on 127.0.0.1:<random port> + per-launch token         │
 │  ┌─────────▼─────────────────── Python core (sidecar) ────────────────┐  │
@@ -148,17 +148,18 @@ transcription, LLM, and embedding jobs, which are queued and picked up by the co
 See §3.8.
 
 **Why this shape**
-- **Tauri + Python sidecar:** Tauri gives a native, lightweight desktop window; Python gives
-  the ML ecosystem (Whisper, pyannote, document parsers, stats). The UI talks to the core over
-  loopback HTTP bound to 127.0.0.1 with a random per-launch token. *Simpler fallback:* pywebview
-  around the same React UI, all-Python packaging — viable if Tauri packaging becomes a burden.
+- **Go shell (Wails) + Python sidecar:** a small Go program opens the native window and starts
+  and stops the Python core; Python gives the ML ecosystem (Whisper, pyannote, document parsers,
+  stats). The UI talks to the core over loopback HTTP bound to 127.0.0.1 with a random per-launch
+  token. *Simpler fallback:* pywebview around the same React UI, all-Python packaging.
 - **SQLite:** single file, zero-ops, plenty for <200 apps and thousands of messages; FTS5 for
   search, sqlite-vec for semantic search over transcripts/feedback.
 - **DB not in a sync folder:** SQLite inside a live-synced folder risks corruption. Each device keeps
   its own local SQLite; the active device hands its state over as an encrypted snapshot through the
   OneDrive app folder (§3.8).
-- **Tauri over Electron:** it uses the system webview (WebView2, preinstalled on Windows 10/11) and
-  takes a fraction of Electron's memory, which matters on an 8 GB Surface.
+- **Wails over Electron:** it uses the system webview (WebView2, preinstalled on Windows 10/11) and
+  takes a fraction of Electron's memory, which matters on an 8 GB Surface. The shell is Go rather than Rust
+  (Tauri): similar footprint, and the Windows build needs no C compiler.
 
 ### 3.2 Connectors
 
@@ -206,7 +207,7 @@ See §3.8.
 - **Upload:** files dropped into the UI are hashed (SHA-256), copied into `blobs/`, and registered as a
   `source_item(kind=upload)` plus a `document_version`. The original bytes are never modified, so
   any version can be retrieved exactly as it was sent.
-- **Retrieve & reuse:** Tauri gives native "open with default app", "save as…", and drag-out of the
+- **Retrieve & reuse:** the Go shell gives native "open with default app", "save as…", and drag-out of the
   window. "Tailor for this job" copies the chosen base to `~/OfferSeer/Working/` with a meaningful
   name (`Resume - Acme - Senior PM.docx`) and opens it in the editor.
 - **Edit round-trip:** a file watcher on `Working/` detects saves and stores each save as the
@@ -516,7 +517,7 @@ Keys are stored in the OS keyring on each device (Windows Credential Manager / S
 
 **Windows specifics**
 - Data dir `%LOCALAPPDATA%\OfferSeer`, working copies in `Documents\OfferSeer\Working`.
-- Installer: Tauri MSI/NSIS bundle with the light Python core as a PyInstaller sidecar (no PyTorch,
+- Installer: per-user NSIS installer (Go shell + the light Python core as a PyInstaller folder; no PyTorch,
   no CUDA → small download). The compute profile ships as a separate optional "worker" package,
   which in practice is installed only on the Linux workstation.
 - UI is touch- and pen-friendly (larger targets, works in tablet mode and at 2736×1824 / 200% scaling).
@@ -525,7 +526,7 @@ Keys are stored in the OS keyring on each device (Windows Credential Manager / S
 
 | Concern | Choice |
 |---|---|
-| Desktop shell | Tauri 2 (fallback: pywebview) |
+| Desktop shell | Go + Wails v2 (fallback: pywebview) |
 | UI | React, TypeScript, Vite, a chart library (e.g. Recharts/ECharts), TanStack Table |
 | Core | Python 3.12, FastAPI, Pydantic, SQLAlchemy/SQLModel, Alembic |
 | Storage | SQLite + FTS5 + sqlite-vec; content-addressed blob store |
@@ -537,13 +538,13 @@ Keys are stored in the OS keyring on each device (Windows Credential Manager / S
 | Stats | pandas/polars, scipy, lifelines (survival) |
 | Cloud (opt-in) | Claude API via gateway with redaction + consent |
 | Sync | Single-writer lease + encrypted SQLite snapshots (SQLite online backup API), `age` encryption, Graph delta queries on the OneDrive app folder |
-| Packaging | uv for Python; core split into `core` (light) and `worker` (ML extras); PyInstaller sidecar bundled by Tauri; AppImage/deb on Linux, MSI/NSIS on Windows; CI builds both |
+| Packaging | uv for Python; core split into `core` (light) and `worker` (ML extras); PyInstaller folder build shipped next to the Go shell; tarball on Linux, NSIS installer on Windows; CI builds both |
 
 ## 4. Delivery plan
 
 | Milestone | Scope | Outcome |
 |---|---|---|
-| **M0 Skeleton** | Repo layout, Python core (core/worker split) + SQLite schema with ULIDs and `updated_at` + migrations, Tauri shell, auth plumbing, keyring, device profile detection; CI builds for Linux and Windows | App launches on both devices, settings screen |
+| **M0 Skeleton** | Repo layout, Python core (core/worker split) + SQLite schema with ULIDs and `updated_at` + migrations, Go (Wails) shell, auth plumbing, keyring, device profile detection; CI builds for Linux and Windows | App launches on both devices, settings screen |
 | **M1 Mail → tracker** | Gmail IMAP sync, rules + LLM classification, application resolution, review queue, timeline | Applications list auto-built from inbox |
 | **M2 Metrics + library** | Funnel, timing, ghosting, segmentation with CIs, manual edits, referral/channel fields; document library basics: upload base resumes and tailored copies, browse/search, open, save as, link to applications | Performance dashboard; resumes and cover letters reusable |
 | **M2b Two-device sync** | Lease + encrypted snapshot hand-off via OneDrive, blob sync (lazy on the Surface), pairing, worker result bundles from workstation to Surface | Same data on Surface and workstation |
@@ -561,7 +562,7 @@ M1 + M2 alone already beat job-board trackers (cross-board, from your inbox, wit
    it with the Gmail address → "Connect and test" (mailbox opened read-only with IMAP EXAMINE, so nothing
    is marked read) → choose import rules with a live preview of matching emails. Google sign-in (OAuth)
    stays as a fallback for accounts where app passwords are not allowed, or if Google withdraws them.
-2. **Desktop shell:** Tauri + Python sidecar (recommended) vs pywebview (simpler, all-Python).
+2. **Desktop shell:** decided: Go (Wails v2) + Python sidecar. Tauri (Rust) was replaced with Go during Stage 0.
 3. **Local model quality:** ~8B models are good at classification/extraction; synthesis is weaker —
    mitigated by the opt-in cloud gateway. 14B quantized models fit 10 GB VRAM but tightly and
    can't co-run with Whisper.

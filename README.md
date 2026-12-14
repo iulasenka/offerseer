@@ -13,7 +13,7 @@ used when you ask for it, item by item.
 
 | Folder | What's in it |
 |---|---|
-| `app/` | The desktop window: React + TypeScript UI (`src/`) and the Tauri shell (`src-tauri/`) |
+| `app/` | The desktop window: Go shell (Wails v2: `main.go`, `app.go`, `internal/core`) and the React + TypeScript UI (`frontend/`) |
 | `core/` | Python core: local API on 127.0.0.1, SQLite database and migrations, keyring access |
 | `docs/` | Design, mockups, implementation plan |
 
@@ -22,11 +22,11 @@ used when you ask for it, item by item.
 ### Linux workstation (one-time setup)
 
 ```bash
-# Tauri system libraries (Ubuntu 24.04)
-sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
-  libssl-dev libayatana-appindicator3-dev librsvg2-dev
-# Rust
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+# Window system libraries (Ubuntu 24.04)
+sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+# Go 1.26+ from https://go.dev/dl/, then the Wails CLI
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+wails doctor   # checks everything is in place
 # uv (Python) and Node.js 20+ are also needed
 make setup
 ```
@@ -36,14 +36,15 @@ make setup
 | Command | What it does |
 |---|---|
 | `make dev` | Opens the desktop app. Uses your real data folder. |
-| `make dev-web` | The UI in a browser at http://127.0.0.1:1420, with a throwaway data folder (`.offerseer-dev/`). No Rust needed. |
+| `make dev-web` | The UI in a browser at http://127.0.0.1:1420, with a throwaway data folder (`.offerseer-dev/`). No Go needed. |
 | `make test` | All automated tests |
 | `make lint` | Linters and type checks |
-| `make build` | Installers for this OS |
+| `make build` | The app for this OS in `app/build/bin` |
 
 ### Windows (Surface)
 
 Download the installer from the **OfferSeer-Windows** artifact of the latest CI run, and install it.
+It installs for your user only (no admin rights) into `%LOCALAPPDATA%\Programs\OfferSeer`.
 No developer tools are needed on the Surface.
 
 ## Where your data lives

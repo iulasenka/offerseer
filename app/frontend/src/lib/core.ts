@@ -1,6 +1,6 @@
 /**
  * Talking to the local core (Python, on 127.0.0.1).
- * In the app window, Tauri tells us the core's port and per-launch token.
+ * In the app window, the Go shell (Wails) tells us the core's port and per-launch token.
  * In browser-only development (make dev-web), they come from Vite env variables.
  */
 
@@ -8,15 +8,16 @@ export type CoreConnection = { baseUrl: string; token: string };
 
 let connection: Promise<CoreConnection> | null = null;
 
-function inTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+type WailsApp = { CoreConnection: () => Promise<CoreConnection> };
+
+/** Methods the Go shell exposes (see app/app.go), present only inside the app window. */
+function wailsApp(): WailsApp | undefined {
+  return (window as unknown as { go?: { main?: { App?: WailsApp } } }).go?.main?.App;
 }
 
 async function resolveConnection(): Promise<CoreConnection> {
-  if (inTauri()) {
-    const { invoke } = await import("@tauri-apps/api/core");
-    return invoke<CoreConnection>("core_connection");
-  }
+  const shell = wailsApp();
+  if (shell) return shell.CoreConnection();
   const baseUrl = import.meta.env.VITE_CORE_URL as string | undefined;
   const token = import.meta.env.VITE_CORE_TOKEN as string | undefined;
   if (!baseUrl || !token) {
@@ -31,6 +32,11 @@ export function getConnection(): Promise<CoreConnection> {
     throw err;
   });
   return connection;
+}
+
+/** Tests only: forget the cached connection. */
+export function resetConnectionForTests(): void {
+  connection = null;
 }
 
 export class CoreError extends Error {

@@ -53,8 +53,10 @@ def test_cors_allows_only_app_origins(client):
         headers = {"Origin": origin, "Access-Control-Request-Method": "GET"}
         return client.options("/api/health", headers=headers)
 
-    ok = preflight("tauri://localhost")
-    assert ok.headers.get("access-control-allow-origin") == "tauri://localhost"
+    for origin in ("wails://wails", "http://wails.localhost"):
+        ok = preflight(origin)
+        assert ok.headers.get("access-control-allow-origin") == origin
+    assert "access-control-allow-origin" not in preflight("tauri://localhost").headers
     bad = preflight("https://evil.example")
     assert "access-control-allow-origin" not in bad.headers
 

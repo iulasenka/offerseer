@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import { AppRoutes } from "./App";
 import { StageChip } from "./components/StageChip";
 import { NAV_ITEMS } from "./components/Sidebar";
-import type { Settings } from "./lib/core";
+import { resetConnectionForTests, type Settings } from "./lib/core";
 import { SettingsProvider } from "./lib/settings";
 
 const SETTINGS: Settings = {
@@ -54,6 +54,22 @@ function renderAt(path: string) {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  resetConnectionForTests();
+  delete (window as { go?: unknown }).go;
+});
+
+test("inside the app window, the connection comes from the Go shell", async () => {
+  mockCore(); // env points elsewhere; the shell must win
+  vi.unstubAllEnvs();
+  const shellToken = "s".repeat(43);
+  const CoreConnection = vi.fn(async () => ({ baseUrl: "http://127.0.0.1:5555", token: shellToken }));
+  (window as { go?: unknown }).go = { main: { App: { CoreConnection } } };
+  renderAt("/settings");
+  await screen.findByTestId("profile");
+  expect(CoreConnection).toHaveBeenCalledTimes(1);
+  const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+  expect(url).toBe("http://127.0.0.1:5555/api/settings");
+  expect(new Headers(init.headers).get("Authorization")).toBe(`Bearer ${shellToken}`);
 });
 
 test("sidebar has the 8 screens from the mockups plus Settings", async () => {

@@ -4,7 +4,7 @@ Security model:
 - Listens on 127.0.0.1 only, on a random free port.
 - Every request must carry the per-launch token (Authorization: Bearer <token>). The token is
   generated at launch and handed to the window over the sidecar's stdout, never on the command line.
-- CORS only for the app's own origins (Tauri webview, and the Vite dev server in development).
+- CORS only for the app's own origins (Wails webview, and the dev servers in development).
 """
 
 from __future__ import annotations
@@ -27,10 +27,13 @@ from .db import connect, migrate, schema_version
 from .device import detect_hardware, get_device, local_device_id, register_local_device, set_profile_override
 
 ALLOWED_ORIGINS = [
-    "tauri://localhost",  # Tauri webview on Linux and macOS
-    "http://tauri.localhost",  # Tauri webview on Windows
-    "https://tauri.localhost",
-    "http://localhost:1420",  # Vite dev server
+    "wails://wails",  # Wails webview on Linux
+    "http://wails.localhost",  # Wails webview on Windows (WebView2)
+    "https://wails.localhost",
+    "http://wails.localhost:34115",  # `wails dev`
+    "http://localhost:34115",
+    "http://127.0.0.1:34115",
+    "http://localhost:1420",  # Vite dev server (make dev-web)
     "http://127.0.0.1:1420",
 ]
 

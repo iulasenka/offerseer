@@ -3,7 +3,7 @@
 --onedir rather than --onefile: no unpacking to a temp folder on every launch (faster start on the
 Surface) and fewer antivirus false positives.
 
-Output: app/src-tauri/resources/offerseer-core/offerseer-core[.exe]
+Output: core/dist/offerseer-core/offerseer-core[.exe]  (shipped as core/ next to OfferSeer[.exe])
 Usage:  uv run python packaging/build_sidecar.py
 """
 
@@ -12,7 +12,7 @@ from pathlib import Path
 import PyInstaller.__main__
 
 CORE = Path(__file__).resolve().parent.parent
-OUT = CORE.parent / "app" / "src-tauri" / "resources"
+OUT = CORE / "dist"
 
 PyInstaller.__main__.run(
     [

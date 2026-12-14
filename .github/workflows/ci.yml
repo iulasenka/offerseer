@@ -13,6 +13,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  WAILS_VERSION: v2.17.2
+
 jobs:
   core:
     name: Core (${{ matrix.os }})
@@ -37,31 +40,54 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: app
+        working-directory: app/frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: app/frontend/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx vitest run
 
+  shell:
+    name: Go shell (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - uses: astral-sh/setup-uv@v5 # TestRealCore starts the Python core
+      - run: uv sync --locked
+        working-directory: core
+      - name: gofmt
+        if: runner.os == 'Linux'
+        run: test -z "$(gofmt -l main.go app.go core_cmd_*.go internal)"
+      - run: go vet ./internal/...
+      - run: go test ./internal/...
+
   bundle:
     name: Installer (${{ matrix.name }})
-    needs: [core, ui]
+    needs: [core, ui, shell]
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: Linux
             os: ubuntu-22.04
-            bundles: deb,appimage
           - name: Windows
             os: windows-latest
-            bundles: nsis
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -69,39 +95,52 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-      - uses: dtolnay/rust-toolchain@stable
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - uses: actions/setup-go@v5
         with:
-          components: clippy, rustfmt
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: app/src-tauri
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
       - uses: astral-sh/setup-uv@v5
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+
       - name: Package Python core
         working-directory: core
         run: |
           uv sync --locked
           uv run python packaging/build_sidecar.py
-      - name: Build installer
+
+      - name: Build app (Linux)
+        if: runner.os == 'Linux'
         working-directory: app
         run: |
-          npm ci
-          npx tauri build --config src-tauri/tauri.bundle.conf.json --bundles ${{ matrix.bundles }}
-      - name: Rust lint
-        working-directory: app/src-tauri
+          wails build -clean -tags webkit2_41
+          cp -r ../core/dist/offerseer-core build/bin/core
+          mkdir -p ../dist-installer
+          tar -C build/bin -czf ../dist-installer/OfferSeer-linux-x86_64.tar.gz .
+
+      - name: Build app and installer (Windows)
+        if: runner.os == 'Windows'
+        working-directory: app
+        shell: pwsh
         run: |
-          cargo fmt --check
-          cargo clippy --release -- -D warnings
+          wails build -clean -platform windows/amd64
+          Copy-Item -Recurse ..\core\dist\offerseer-core build\bin\core
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) { choco install nsis -y --no-progress }
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) { $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          New-Item -ItemType Directory -Force ..\dist-installer | Out-Null
+          $src = (Resolve-Path build\bin).Path
+          $out = Join-Path (Resolve-Path ..\dist-installer).Path "OfferSeer-0.1.0-setup.exe"
+          & $makensis /V2 "/DSRC=$src" "/DOUTFILE=$out" build\windows\installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/upload-artifact@v4
         with:
           name: OfferSeer-${{ matrix.name }}
-          path: |
-            app/src-tauri/target/release/bundle/nsis/*.exe
-            app/src-tauri/target/release/bundle/deb/*.deb
-            app/src-tauri/target/release/bundle/appimage/*.AppImage
+          path: dist-installer/*
           if-no-files-found: error

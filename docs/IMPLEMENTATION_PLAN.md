@@ -12,7 +12,7 @@ Every stage works the same way:
 
 Assumed decisions, from [DESIGN.md §5](DESIGN.md#5-open-decisions--risks):
 
-- **Shell:** Tauri 2 with a React/TypeScript UI and a Python sidecar.
+- **Shell:** Go (Wails v2) with a React/TypeScript UI and a Python sidecar. (Changed from Tauri/Rust during Stage 0.)
 - **Gmail:** IMAP with an App Password. Google sign-in (OAuth) is a fallback, built later only if it turns out to be needed.
 
 Stage 0 starts once you confirm or change these.
@@ -24,7 +24,7 @@ Stage 0 starts once you confirm or change these.
 
 **What's built**
 
-- **Repo layout:** `app/` (Tauri + React), `core/` (Python core: FastAPI on 127.0.0.1 with a per-launch token), `worker/` (empty for now), `docs/`.
+- **Repo layout:** `app/` (Go shell with Wails; React UI in `app/frontend/`), `core/` (Python core: FastAPI on 127.0.0.1 with a per-launch token), `worker/` (empty for now), `docs/`.
 - **Database:** SQLite with migrations, ULID ids and `updated_at`.
 - **Encrypted storage:** secrets are kept in the OS keyring.
 - **Device profile:** detected automatically. *Compute* is the workstation (GPU found); *light* is the Surface.
@@ -34,7 +34,7 @@ Stage 0 starts once you confirm or change these.
 **How you validate**
 
 - [ ] `make dev` opens the app on your Linux workstation. The sidebar has all 8 entries, and Settings shows the device profile as "compute".
-- [ ] The Windows installer from the PR's CI run installs and opens on the Surface, which shows as "light". Note any antivirus warning (risk 9).
+- [ ] The Windows installer from the PR's CI run (artifact **OfferSeer-Windows**) installs without admin rights, and opens on the Surface, which shows as "light". Note any antivirus warning (risk 9).
 - [ ] Closing the app also stops the Python process (check Task Manager / `ps`).
 - [ ] The data folder location is shown in Settings, and its contents are only on your disk.
 
