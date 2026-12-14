@@ -1,2 +1,57 @@
-# offerseer
-Job search assistance 
+# OfferSeer
+
+A private, local-first desktop app for your job search. It tracks applications, conversion rates,
+feedback and interviews across job boards, and helps you find the skills and experience to work on.
+
+Your data stays on your device and in your own OneDrive. Computation runs locally; cloud AI is only
+used when you ask for it, item by item.
+
+- Design: [docs/DESIGN.md](docs/DESIGN.md) · Mockups: [docs/mockups](docs/mockups)
+- Build plan and progress: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+
+## Layout
+
+| Folder | What's in it |
+|---|---|
+| `app/` | The desktop window: React + TypeScript UI (`src/`) and the Tauri shell (`src-tauri/`) |
+| `core/` | Python core: local API on 127.0.0.1, SQLite database and migrations, keyring access |
+| `docs/` | Design, mockups, implementation plan |
+
+## Run it
+
+### Linux workstation (one-time setup)
+
+```bash
+# Tauri system libraries (Ubuntu 24.04)
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+  libssl-dev libayatana-appindicator3-dev librsvg2-dev
+# Rust
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+# uv (Python) and Node.js 20+ are also needed
+make setup
+```
+
+### Every day
+
+| Command | What it does |
+|---|---|
+| `make dev` | Opens the desktop app. Uses your real data folder. |
+| `make dev-web` | The UI in a browser at http://127.0.0.1:1420, with a throwaway data folder (`.offerseer-dev/`). No Rust needed. |
+| `make test` | All automated tests |
+| `make lint` | Linters and type checks |
+| `make build` | Installers for this OS |
+
+### Windows (Surface)
+
+Download the installer from the **OfferSeer-Windows** artifact of the latest CI run, and install it.
+No developer tools are needed on the Surface.
+
+## Where your data lives
+
+| OS | Folder |
+|---|---|
+| Linux | `~/.local/share/OfferSeer` |
+| Windows | `%LOCALAPPDATA%\OfferSeer` |
+
+Passwords and sign-in tokens are kept in the OS keyring (GNOME Keyring / Windows Credential Manager),
+never in the data folder. Settings in the app shows both.

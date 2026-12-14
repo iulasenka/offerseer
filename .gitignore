@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+core/build/
+core/dist/
+*.spec
+
+# Node / UI
+node_modules/
+app/dist/
+
+# Tauri / Rust
+app/src-tauri/target/
+app/src-tauri/resources/
+app/src-tauri/gen/
+
+# Local data (never commit personal data)
+.offerseer-dev/
+*.sqlite3
+*.sqlite3-*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
