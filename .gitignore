@@ -15,6 +15,8 @@ app/frontend/dist/
 # Go / Wails
 app/build/bin/
 app/frontend/wailsjs/
+app/frontend/package.json.md5
+.vite/
 dist-installer/
 # leftovers from the earlier Tauri shell (safe to delete)
 app/src-tauri/

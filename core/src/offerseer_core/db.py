@@ -77,11 +77,9 @@ def schema_version(conn: sqlite3.Connection) -> int:
 
 
 def _split_sql(sql: str) -> list[str]:
-    """Split a migration into statements. Migrations must not put ';' inside string literals."""
-    statements = []
-    for part in sql.split(";"):
-        lines = [ln for ln in part.splitlines() if not ln.strip().startswith("--")]
-        stmt = "\n".join(lines).strip()
-        if stmt:
-            statements.append(stmt)
-    return statements
+    """Split a migration into statements: drop `--` comments first, then split on ';'.
+
+    Migrations must not use ';' or '--' inside string literals.
+    """
+    code = "\n".join(line.split("--", 1)[0] for line in sql.splitlines())
+    return [stmt.strip() for stmt in code.split(";") if stmt.strip()]

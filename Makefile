@@ -4,7 +4,7 @@ DEV_DATA  ?= $(CURDIR)/.offerseer-dev
 # Ubuntu 24.04 ships WebKitGTK 4.1; Wails needs this tag to use it.
 WAILS_TAGS ?= webkit2_41
 
-.PHONY: help setup dev dev-web test lint format build-core build
+.PHONY: help setup dev dev-sample dev-web seed test lint format build-core build
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-11s %s\n",$$1,$$2}'
@@ -17,8 +17,14 @@ setup: ## Install Python, UI and Go dependencies
 dev: ## Open the desktop app (needs Go, Wails CLI and WebKitGTK; uses your real data folder)
 	cd app && wails dev -tags $(WAILS_TAGS)
 
+dev-sample: ## Open the desktop app on the sample data in .offerseer-dev (run `make seed` first)
+	cd app && OFFERSEER_DATA_DIR="$(DEV_DATA)" wails dev -tags $(WAILS_TAGS)
+
 dev-web: ## UI in a browser at http://127.0.0.1:1420, with a throwaway data folder (.offerseer-dev)
 	cd core && uv run --quiet python scripts/dev_web.py --port $(CORE_PORT) --data-dir "$(DEV_DATA)"
+
+seed: ## Fill the throwaway data folder (.offerseer-dev) with the 70 sample applications (resets it)
+	cd core && uv run python -m offerseer_core.seed --data-dir "$(DEV_DATA)" --reset
 
 test: ## Run all automated tests
 	cd core && uv run pytest

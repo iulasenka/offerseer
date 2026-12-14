@@ -55,10 +55,13 @@ Stage 0 starts once you confirm or change these.
 
 **How you validate**
 
-- [ ] Add 5–10 of your real applications by hand, with different channels and stages.
-- [ ] Each state only offers the moves the state diagram allows: withdrawing from any active or paused stage, and reopening from every closed state.
+- [ ] Run `make seed`, then `make dev-sample` (desktop) or `make dev-web` (browser). The Applications funnel shows the mockup's numbers: Applied 64 reached, Acknowledged 41, Screening 13, Interviewing 9, Final round 3, Offer 1; Ghosted 29, Rejected 11.
+- [ ] Click funnel stages, the off-funnel chips, "Reached this stage", search and the channel and date filters: the table follows, and Clear filters resets it.
+- [ ] Add 5–10 of your real applications by hand with `make dev` (your real data folder), with different channels and stages, including an agency recruiter who hasn't named the employer.
+- [ ] Each state only offers the moves the state diagram allows: withdrawing from any active or paused stage, and reopening from every closed state. "Fix a mistake…" can undo a wrong move.
 - [ ] Funnel counts match your table. Clicking a stage filters the table.
-- [ ] Back-dating an application past 30 days with no reply marks it as Ghosted.
+- [ ] Back-dating an application past 30 days with no reply marks it as Ghosted. Changing the days in Settings → Ghosting takes effect.
+- [ ] Export CSV opens a "Save as" dialog and the file opens in a spreadsheet.
 - [ ] Restart the app: everything is still there.
 
 ## Stage 2: Gmail connection
