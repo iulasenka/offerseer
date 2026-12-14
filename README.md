@@ -8,6 +8,7 @@ used when you ask for it, item by item.
 
 - Design: [docs/DESIGN.md](docs/DESIGN.md) · Mockups: [docs/mockups](docs/mockups)
 - Build plan and progress: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+- Connecting Gmail (Google account setup, app passwords, troubleshooting): [docs/GMAIL_SETUP.md](docs/GMAIL_SETUP.md)
 
 ## Layout
 

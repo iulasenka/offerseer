@@ -78,7 +78,7 @@ Stage 0 starts once you confirm or change these.
 
 **How you validate**
 
-Run `make dev`, open **Connections**.
+Run `make dev`, open **Connections**. Google account preparation and troubleshooting: [GMAIL_SETUP.md](GMAIL_SETUP.md).
 
 - [ ] Click **Connect Gmail**. Use the "Open Google app passwords ↗" link to create an app password named "OfferSeer", then paste it. A wrong password shows Google's answer in plain words.
 - [ ] Step 2: **Preview** shows a count and the newest matching emails you'd expect. Try the label rule or **Advanced** search, then **Start importing**. The Connections card shows progress, then the imported count.
