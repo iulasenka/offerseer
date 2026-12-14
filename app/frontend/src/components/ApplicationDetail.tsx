@@ -9,6 +9,8 @@ type Props = {
   appId: string;
   onChanged: () => void; // list needs refreshing
   onEdit: (detail: Detail) => void;
+  onMerge: (detail: Detail) => void; // "Merge with…" another application
+
   onDeleted: () => void;
   onClose: () => void;
 };
@@ -31,7 +33,7 @@ function moveLabel(to: string, kind: MoveKind): string {
 const SOURCE_LABEL = { you: "you", timer: "automatic", email: "from email", seed: "sample data" } as const;
 const METHOD_LABEL = { rule: "sorted by rules", learned: "sorted by your rule", llm: "sorted by local AI", you: "you confirmed" };
 
-export function ApplicationDetail({ appId, onChanged, onEdit, onDeleted, onClose }: Props) {
+export function ApplicationDetail({ appId, onChanged, onEdit, onMerge, onDeleted, onClose }: Props) {
   const [d, setD] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -275,6 +277,9 @@ export function ApplicationDetail({ appId, onChanged, onEdit, onDeleted, onClose
       <div className="detail-actions">
         <button type="button" className="btn" onClick={() => onEdit(d)}>
           Edit details
+        </button>
+        <button type="button" className="btn" onClick={() => onMerge(d)}>
+          Merge with…
         </button>
         <button type="button" className="btn danger" onClick={() => void remove()} disabled={busy}>
           Delete

@@ -221,3 +221,12 @@ input:focus-visible, textarea:focus-visible, .row-link:focus-visible, .funnel-se
 .indent { padding-left: 26px; margin-top: 6px; }
 .tl-email { font-weight: 500; }
 .tl-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---- merging duplicates ---- */
+.banner.info { background: #eef3fc; border-color: #c9d8f5; }
+.modal.merge { width: min(720px, 100%); }
+.merge-options { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; }
+.merge-options legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.merge-card { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; cursor: pointer; }
+.merge-card.on { border-color: #8fb0ee; background: #f4f8fe; }
+.merge-card input { min-height: auto; }

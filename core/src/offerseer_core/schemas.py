@@ -114,6 +114,16 @@ class NoteRequest(BaseModel):
     occurred_on: date | None = None
 
 
+class MergeRequest(BaseModel):
+    merge_ids: list[str] = Field(min_length=1, max_length=20)  # folded into the application in the URL
+    company: str | None = Field(default=None, max_length=200)  # override: which name to keep
+    role_title: str | None = Field(default=None, max_length=200)
+
+
+class IdsRequest(BaseModel):
+    ids: list[str] = Field(min_length=2, max_length=20)
+
+
 class GhostingSettings(BaseModel):
     after_apply_days: int = Field(default=30, ge=1, le=365)
     after_interview_days: int = Field(default=14, ge=1, le=365)

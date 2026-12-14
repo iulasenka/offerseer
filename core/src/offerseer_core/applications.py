@@ -13,6 +13,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date, timedelta
+from difflib import SequenceMatcher
 from urllib.parse import quote
 
 from . import stages as st
@@ -64,9 +65,14 @@ def _day(ts: str) -> date:
 
 
 def get_or_create_company(conn: sqlite3.Connection, name: str) -> str:
-    row = conn.execute("SELECT id FROM company WHERE name_key = ?", (name_key(name),)).fetchone()
+    """The company with this name, or another spelling you merged (company_alias), else a new one."""
+    key = name_key(name)
+    row = conn.execute("SELECT id FROM company WHERE name_key = ?", (key,)).fetchone()
     if row:
         return row["id"]
+    alias = conn.execute("SELECT company_id FROM company_alias WHERE alias_key = ?", (key,)).fetchone()
+    if alias:
+        return alias["company_id"]
     cid, now = new_ulid(), utcnow()
     conn.execute(
         "INSERT INTO company (id, name, name_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
@@ -543,3 +549,226 @@ def export_csv(conn: sqlite3.Connection) -> str:
         # Neutralise spreadsheet formulas in text you typed (CSV injection).
         w.writerow({k: ("'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" else v) for k, v in a.items()})
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------- duplicates and merging
+
+UNKNOWN_ROLE = "Unknown role"
+SAME_COMPANY = 0.85
+SAME_ROLE = 0.75
+# Fields copied from a merged application when the kept one has none.
+_FILL = ("location", "work_mode", "job_url", "job_board", "referrer_contact_id", "recruiter_contact_id",
+         "recruiter_type", "salary_min", "salary_max")  # fmt: skip
+
+
+def similar(a: str | None, b: str | None) -> float:
+    """0..1: how alike two names are ("Quarry Health" ~ "Quarryhealth" ~ "quarry health inc")."""
+    if not a or not b:
+        return 0.0
+    a, b = name_key(a), name_key(b)
+    if a == b or a.replace(" ", "") == b.replace(" ", ""):
+        return 1.0
+    if a in b or b in a:
+        return 0.95
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def _aliases(conn: sqlite3.Connection) -> dict[str, str]:
+    return {r["alias_key"]: r["company_id"] for r in conn.execute("SELECT alias_key, company_id FROM company_alias")}
+
+
+def companies_match(conn: sqlite3.Connection, a_id: str | None, a_name: str | None, b_name: str | None,
+                    aliases: dict[str, str] | None = None) -> bool:  # fmt: skip
+    if similar(a_name, b_name) >= SAME_COMPANY:
+        return True
+    aliases = _aliases(conn) if aliases is None else aliases
+    return bool(a_id) and aliases.get(name_key(b_name or "")) == a_id
+
+
+def _pair(a: str, b: str) -> tuple[str, str]:
+    return (a, b) if a < b else (b, a)
+
+
+def find_duplicates(conn: sqlite3.Connection) -> list[dict]:
+    """Groups of applications that look like the same one, with why, and which to keep."""
+    rows = conn.execute(
+        "SELECT a.id, a.company_id, c.name AS company, a.role_title, a.created_at, a.current_stage, "
+        " (SELECT source FROM stage_event e WHERE e.application_id = a.id AND e.from_stage IS NULL "
+        "  ORDER BY occurred_at LIMIT 1) AS first_source, "
+        " (SELECT count(*) FROM stage_event e WHERE e.application_id = a.id AND e.superseded = 0) AS events "
+        "FROM application a LEFT JOIN company c ON c.id = a.company_id"
+    ).fetchall()
+    dismissed = {(r[0], r[1]) for r in conn.execute("SELECT a_id, b_id FROM not_duplicate")}
+    aliases = _aliases(conn)
+    threads: dict[str, set[str]] = {}
+    for r in conn.execute(
+        "SELECT m.gm_thrid, t.application_id FROM email_triage t JOIN email m ON m.source_item_id = t.source_item_id "
+        "WHERE t.application_id IS NOT NULL AND m.gm_thrid IS NOT NULL AND t.status IN ('auto', 'confirmed')"
+    ):
+        threads.setdefault(r[0], set()).add(r[1])
+    same_thread = {_pair(a, b) for ids in threads.values() for a in ids for b in ids if a != b}
+
+    strong: list[tuple[str, str, str]] = []  # same thread, or same company and role: these group together
+    weak: list[tuple[str, str, str]] = []  # one role unknown: could be either job, so shown pair by pair
+    for i, a in enumerate(rows):
+        for b in rows[i + 1 :]:
+            pair = _pair(a["id"], b["id"])
+            if pair in dismissed:
+                continue
+            if pair in same_thread:
+                strong.append((*pair, "emails in the same Gmail thread"))
+                continue
+            if not (a["company"] and b["company"]) or not (
+                companies_match(conn, a["company_id"], a["company"], b["company"], aliases)
+                or companies_match(conn, b["company_id"], b["company"], a["company"], aliases)
+            ):
+                continue
+            if similar(a["role_title"], b["role_title"]) >= SAME_ROLE:
+                strong.append((*pair, "same company and role"))
+            elif UNKNOWN_ROLE in (a["role_title"], b["role_title"]):
+                weak.append((*pair, "same company, one role unknown"))
+
+    parent = {r["id"]: r["id"] for r in rows}
+
+    def root(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b, _ in strong:
+        parent[root(b)] = root(a)
+    groups: dict[str, list[str]] = {}
+    for r in rows:
+        groups.setdefault(root(r["id"]), []).append(r["id"])
+    reasons: dict[str, set[str]] = {}
+    for a, _, why in strong:
+        reasons.setdefault(root(a), set()).add(why)
+    found = [(ids, reasons[k]) for k, ids in groups.items() if len(ids) > 1]
+    for a, b, why in weak:
+        if root(a) != root(b):
+            found.append(([a, b], {why}))
+
+    by_id = {r["id"]: r for r in rows}
+    out = []
+    for ids, why in found:
+        # Keep the one you entered yourself, else the one with the most history, else the oldest.
+        ids.sort(key=lambda x: (by_id[x]["first_source"] not in ("you", "seed"), -by_id[x]["events"],
+                                by_id[x]["created_at"]))  # fmt: skip
+        out.append({
+            "ids": ids, "keep": ids[0], "reasons": sorted(why),
+            "applications": [_summary(conn.execute(_LIST_SQL + " WHERE a.id = ?", (x,)).fetchone()) for x in ids],
+        })  # fmt: skip
+    out.sort(key=lambda g: g["applications"][0]["company"].casefold())
+    return out
+
+
+def not_duplicates(conn: sqlite3.Connection, ids: list[str]) -> None:
+    """You said these are different applications: don't suggest them together again."""
+    now = utcnow()
+    with tx(conn):
+        for i, a in enumerate(ids):
+            for b in ids[i + 1 :]:
+                conn.execute("INSERT OR IGNORE INTO not_duplicate (a_id, b_id, created_at) VALUES (?, ?, ?)",
+                             (*_pair(a, b), now))  # fmt: skip
+
+
+def _rebuild_history(conn: sqlite3.Connection, app_id: str) -> int:
+    """After merging, put both histories in date order as one chain. Events that would repeat a stage or
+    go backwards are hidden (superseded), never deleted. Ghosting-timer events are dropped and re-checked,
+    because the other application's history may show they did reply. Returns how many were hidden."""
+    conn.execute("UPDATE stage_event SET superseded = 1 WHERE application_id = ? AND source = 'timer'", (app_id,))
+    hidden = 0
+    current, closed_from = None, None
+    for e in _events(conn, app_id):
+        to = e["to_stage"]
+        if current is None:
+            conn.execute("UPDATE stage_event SET from_stage = NULL WHERE id = ?", (e["id"],))
+            current = to
+            if to == "Not pursued":
+                closed_from = "Saved"
+            elif to in st.PAUSED or to in st.REOPENABLE:
+                closed_from = "Applied"
+            continue
+        if to == current or not st.is_allowed(current, closed_from, to):
+            conn.execute("UPDATE stage_event SET superseded = 1 WHERE id = ?", (e["id"],))
+            hidden += 1
+            continue
+        conn.execute("UPDATE stage_event SET from_stage = ? WHERE id = ?", (current, e["id"]))
+        closed_from = st.closed_from_after(current, closed_from, to)
+        current = to
+    _recompute(conn, app_id)
+    return hidden
+
+
+def _fold_company(conn: sqlite3.Connection, other: str | None, kept: str | None, now: str) -> None:
+    """If the merged application's company now has no applications, it was another spelling of the kept
+    one: remove it and remember its name, so future emails under that name find the kept company."""
+    if not other or not kept or other == kept:
+        return
+    if conn.execute("SELECT 1 FROM application WHERE company_id = ? LIMIT 1", (other,)).fetchone():
+        return  # still used by other applications: you can merge those too
+    row = conn.execute("SELECT name_key FROM company WHERE id = ?", (other,)).fetchone()
+    conn.execute(
+        "INSERT INTO company_alias (alias_key, company_id, created_at) VALUES (?, ?, ?) "
+        "ON CONFLICT (alias_key) DO UPDATE SET company_id = excluded.company_id",
+        (row["name_key"], kept, now),
+    )
+    conn.execute("UPDATE company_alias SET company_id = ? WHERE company_id = ?", (kept, other))
+    conn.execute("DELETE FROM company WHERE id = ?", (other,))
+
+
+def merge_applications(
+    conn: sqlite3.Connection, keep_id: str, merge_ids: list[str], *, company: str | None = None,
+    role_title: str | None = None,
+) -> dict:  # fmt: skip
+    """Fold merge_ids into keep_id: their stage history, notes and emails move over, empty fields are
+    filled in, other company spellings become aliases. The merged applications are removed (a copy of
+    each is kept in application_merge). Returns {"hidden_events": n}."""
+    merge_ids = [m for m in dict.fromkeys(merge_ids) if m != keep_id]
+    if not merge_ids:
+        raise InvalidMove("choose at least one other application to merge")
+    with tx(conn):
+        keep = _require(conn, keep_id)
+        others = [_require(conn, m) for m in merge_ids]
+        updates: dict = {}
+        for o in others:
+            for f in _FILL:
+                if keep[f] is None and updates.get(f) is None and o[f] is not None:
+                    updates[f] = o[f]
+            if keep["role_title"] == UNKNOWN_ROLE and o["role_title"] != UNKNOWN_ROLE and "role_title" not in updates:
+                updates["role_title"] = o["role_title"]
+            if keep["company_id"] is None and o["company_id"] is not None and "company_id" not in updates:
+                updates.update(company_id=o["company_id"], client_disclosed=1)
+        notes = [n for n in [keep["notes"], *(o["notes"] for o in others)] if n and n.strip()]
+        if len(notes) > 1:
+            updates["notes"] = "\n\n".join(dict.fromkeys(notes))
+        applied = [d for d in [keep["applied_on"], *(o["applied_on"] for o in others)] if d]
+        if applied and min(applied) != keep["applied_on"]:
+            updates["applied_on"] = min(applied)
+        if company and company.strip():
+            updates.update(company_id=get_or_create_company(conn, " ".join(company.split())), client_disclosed=1)
+        if role_title and role_title.strip():
+            updates["role_title"] = " ".join(role_title.split())
+
+        kept_company = updates.get("company_id", keep["company_id"])
+        now = utcnow()
+        for o in others:
+            conn.execute(
+                "INSERT INTO application_merge (id, kept_id, merged_id, snapshot_json, merged_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (new_ulid(), keep_id, o["id"], json.dumps(dict(o)), now),
+            )
+            for table in ("stage_event", "application_note"):
+                conn.execute(f"UPDATE {table} SET application_id = ? WHERE application_id = ?",  # noqa: S608
+                             (keep_id, o["id"]))  # fmt: skip
+            conn.execute("UPDATE email_triage SET application_id = ? WHERE application_id = ?", (keep_id, o["id"]))
+            conn.execute("DELETE FROM application WHERE id = ?", (o["id"],))
+            _fold_company(conn, o["company_id"], kept_company, now)
+        if updates:
+            cols = ", ".join(f"{k} = ?" for k in updates)
+            conn.execute(f"UPDATE application SET {cols} WHERE id = ?",  # noqa: S608 - fixed column names
+                         (*updates.values(), keep_id))  # fmt: skip
+        hidden = _rebuild_history(conn, keep_id)
+    run_ghost_timer(conn)
+    return {"hidden_events": hidden}

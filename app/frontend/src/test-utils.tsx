@@ -120,6 +120,7 @@ export function fakeCore(
   const review = structuredClone(reviewStart);
   let localAI = { enabled: true, model: "llama3.1:8b", url: "http://127.0.0.1:11434" };
   const triage = () => triageStatus(review.length);
+  const duplicates: { ids: string[]; keep: string; reasons: string[]; applications: ApplicationSummary[] }[] = [];
   const authError = (message: string) => json({ detail: { kind: "auth", message } }, 400);
 
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -197,6 +198,20 @@ export function fakeCore(
       list.unshift(a);
       return json(detailOf(a), 201);
     }
+    if (path === "/api/applications/duplicates") return json({ groups: duplicates });
+    if (path === "/api/applications/not-duplicates") {
+      duplicates.splice(0, duplicates.length, ...duplicates.filter((g) => !g.ids.every((i: string) => body.ids.includes(i))));
+      return json({ groups: duplicates });
+    }
+    const mg = path.match(/^\/api\/applications\/([^/]+)\/merge$/);
+    if (mg) {
+      const keep = list.find((x) => x.id === decodeURIComponent(mg[1]))!;
+      for (const id of body.merge_ids) list.splice(list.findIndex((x) => x.id === id), 1);
+      if (body.role_title) keep.role_title = body.role_title;
+      if (body.company) keep.company = body.company;
+      duplicates.splice(0, duplicates.length, ...duplicates.filter((g) => !g.ids.includes(keep.id)));
+      return json({ ...detailOf(keep), hidden_events: 1 });
+    }
     if (path === "/api/applications/suggestions") return json({ companies: [], referrers: [], recruiters: [], job_boards: [] });
     if (path === "/api/applications/export.csv") return new Response("id,company\n1,Acme\n");
     const m = path.match(/^\/api\/applications\/([^/]+)(\/moves|\/notes)?$/);
@@ -216,7 +231,7 @@ export function fakeCore(
     return json({ detail: "not found" }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { calls, list, fetchMock, gmail, review };
+  return { calls, list, fetchMock, gmail, review, duplicates };
 }
 
 export function renderAt(path: string) {

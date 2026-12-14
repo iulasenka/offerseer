@@ -19,13 +19,12 @@ import sqlite3
 import threading
 from dataclasses import dataclass, field
 from datetime import date
-from difflib import SequenceMatcher
 
 from pydantic import BaseModel, field_validator
 
 from . import applications as apps
 from . import stages as st
-from .applications import name_key, tx
+from .applications import tx
 from .blobs import BlobStore
 from .classify import LABEL_TEXT, LABELS, Classification, classify_rules, subject_key
 from .config import Paths
@@ -98,23 +97,16 @@ def target_stage(label: str, current: str, closed_from: str | None) -> tuple[str
     return None, None
 
 
-def _similar(a: str | None, b: str | None) -> float:
-    if not a or not b:
-        return 0.0
-    a, b = name_key(a), name_key(b)
-    if a in b or b in a:
-        return 1.0
-    return SequenceMatcher(None, a, b).ratio()
-
-
 def _company_matches(conn: sqlite3.Connection, company: str | None) -> list[sqlite3.Row]:
+    """Applications at this company, including other spellings you merged (company_alias)."""
     if not company:
         return []
     rows = conn.execute(
-        "SELECT a.id, a.role_title, a.current_stage, a.closed_from_stage, a.created_at, c.name AS company "
-        "FROM application a JOIN company c ON c.id = a.company_id"
+        "SELECT a.id, a.role_title, a.current_stage, a.closed_from_stage, a.created_at, a.company_id, "
+        "c.name AS company FROM application a JOIN company c ON c.id = a.company_id"
     ).fetchall()
-    return [r for r in rows if _similar(r["company"], company) >= 0.85]
+    aliases = apps._aliases(conn)
+    return [r for r in rows if apps.companies_match(conn, r["company_id"], r["company"], company, aliases)]
 
 
 def candidates_for(conn: sqlite3.Connection, c: Classification, thread_id: str | None) -> tuple[list[str], str]:
@@ -130,7 +122,7 @@ def candidates_for(conn: sqlite3.Connection, c: Classification, thread_id: str |
             return [row[0]], "same Gmail thread"
     matches = _company_matches(conn, c.company)
     if c.role_title and len(matches) > 1:
-        by_role = [r for r in matches if _similar(r["role_title"], c.role_title) >= 0.75]
+        by_role = [r for r in matches if apps.similar(r["role_title"], c.role_title) >= apps.SAME_ROLE]
         if by_role:
             matches = by_role
     # Prefer live applications over closed ones.

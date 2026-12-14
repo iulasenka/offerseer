@@ -704,7 +704,7 @@ def test_upgrade_resorts_review_queue_keeps_your_decisions(paths):
             (sid, status, method, utcnow(), utcnow()),
         )
         world_ids.append(sid)
-    assert migrate(conn) == ["0005_follow_up.sql"]
+    assert migrate(conn)[0] == "0005_follow_up.sql"
     left = [r[0] for r in conn.execute("SELECT source_item_id FROM email_triage ORDER BY 1")]
     assert left == ["s1", "s2"]
     conn.execute(

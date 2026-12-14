@@ -211,6 +211,13 @@ export type Suggestions = {
   job_boards: string[];
 };
 
+export type DuplicateGroup = {
+  ids: string[];
+  keep: string;
+  reasons: string[];
+  applications: ApplicationSummary[];
+};
+
 export type Ghosting = { after_apply_days: number; after_interview_days: number };
 
 export type MoveRequest = { to_stage: string; occurred_on?: string | null; note?: string | null; correction?: boolean };
@@ -234,6 +241,14 @@ export const applicationsApi = {
     }),
   suggestions: () => api<Suggestions>("/api/applications/suggestions"),
   exportCsv: () => apiText("/api/applications/export.csv"),
+  duplicates: () => api<{ groups: DuplicateGroup[] }>("/api/applications/duplicates"),
+  notDuplicates: (ids: string[]) =>
+    api<{ groups: DuplicateGroup[] }>("/api/applications/not-duplicates", json("POST", { ids })),
+  merge: (keepId: string, body: { merge_ids: string[]; company?: string | null; role_title?: string | null }) =>
+    api<ApplicationDetail & { hidden_events: number }>(
+      `/api/applications/${encodeURIComponent(keepId)}/merge`,
+      json("POST", body),
+    ),
   getGhosting: () => api<Ghosting>("/api/settings/ghosting"),
   setGhosting: (body: Ghosting) => api<Ghosting>("/api/settings/ghosting", json("PUT", body)),
 };

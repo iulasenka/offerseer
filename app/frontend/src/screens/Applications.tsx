@@ -2,10 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { ApplicationDetail } from "../components/ApplicationDetail";
 import { ApplicationForm } from "../components/ApplicationForm";
 import { Funnel } from "../components/Funnel";
+import { MergeDialog, MergePicker } from "../components/MergeDialog";
 import { StageChip } from "../components/StageChip";
 import { useApplications } from "../lib/applications";
 import { useConnections } from "../lib/connections";
-import { applicationsApi, CHANNEL_LABEL, type ApplicationDetail as Detail, type Channel } from "../lib/core";
+import {
+  applicationsApi,
+  CHANNEL_LABEL,
+  type ApplicationDetail as Detail,
+  type ApplicationSummary,
+  type Channel,
+  type DuplicateGroup,
+} from "../lib/core";
 import { applyFilters, countNow, NO_FILTERS, shortDate, todayIso, type Filters } from "../lib/pipeline";
 import { saveTextFile } from "../lib/save";
 
@@ -27,12 +35,29 @@ export function Applications() {
   const [form, setForm] = useState<{ existing?: Detail } | null>(null);
   const [detailKey, setDetailKey] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
+  const [duplicates, setDuplicates] = useState<DuplicateGroup[]>([]);
+  const [reviewing, setReviewing] = useState(-1); // index into duplicates while the review is open, else -1
+  const [merging, setMerging] = useState<{ apps: ApplicationSummary[]; picking: boolean } | null>(null);
 
   const generation = useConnections().triage?.generation;
   useEffect(() => {
     // Pick up changes made elsewhere: opening the screen, make seed, or emails just processed.
     void reload();
   }, [reload, generation]);
+
+  useEffect(() => {
+    applicationsApi.duplicates().then(
+      (r) => setDuplicates(r.groups),
+      () => setDuplicates([]),
+    );
+  }, [apps]);
+
+  function merged(keptId: string, hidden: number, count: number) {
+    setStatus(`Merged ${count} applications into one.` + (hidden ? ` ${hidden} repeated or backward steps were hidden.` : ""));
+    setSelectedId(keptId);
+    setDetailKey((k) => k + 1);
+    void reload();
+  }
 
   const rows = useMemo(() => (apps ? applyFilters(apps, filters) : []), [apps, filters]);
   const now = useMemo(() => countNow(apps ?? []), [apps]);
@@ -94,6 +119,17 @@ export function Applications() {
         <p className="muted" role="status">
           {status}
         </p>
+      )}
+      {duplicates.length > 0 && (
+        <div className="banner info">
+          <span>
+            <strong>{plural(duplicates.length, "possible duplicate", "possible duplicates")}</strong> found: the same
+            application recorded more than once.
+          </span>
+          <button className="btn small-btn" type="button" onClick={() => setReviewing(0)}>
+            Review
+          </button>
+        </div>
       )}
 
       {total === 0 ? (
@@ -205,6 +241,7 @@ export function Applications() {
                 appId={selectedId}
                 onChanged={() => void reload()}
                 onEdit={(existing) => setForm({ existing })}
+                onMerge={(d) => setMerging({ apps: [apps.find((a) => a.id === d.id) ?? d], picking: true })}
                 onDeleted={() => {
                   setSelectedId(null);
                   void reload();
@@ -216,6 +253,43 @@ export function Applications() {
         </>
       )}
 
+      {reviewing >= 0 && duplicates[reviewing] && (
+        <MergeDialog
+          key={duplicates[reviewing].ids.join()}
+          apps={duplicates[reviewing].applications}
+          keep={duplicates[reviewing].keep}
+          reasons={duplicates[reviewing].reasons}
+          position={duplicates.length > 1 ? `${reviewing + 1} of ${duplicates.length}` : undefined}
+          onMerged={(keptId, hidden) => {
+            merged(keptId, hidden, duplicates[reviewing].ids.length);
+            setReviewing(reviewing + 1 < duplicates.length ? reviewing : -1); // the list refreshes after reload
+          }}
+          onNotDuplicates={() => {
+            setDuplicates((g) => g.filter((_, i) => i !== reviewing));
+            if (reviewing + 1 >= duplicates.length) setReviewing(-1);
+          }}
+          onCancel={() => setReviewing(-1)}
+        />
+      )}
+      {merging?.picking && (
+        <MergePicker
+          current={merging.apps[0]}
+          all={apps}
+          onPicked={(others) => setMerging({ apps: [merging.apps[0], ...others], picking: false })}
+          onCancel={() => setMerging(null)}
+        />
+      )}
+      {merging && !merging.picking && (
+        <MergeDialog
+          apps={merging.apps}
+          keep={merging.apps[0].id}
+          onMerged={(keptId, hidden) => {
+            merged(keptId, hidden, merging.apps.length);
+            setMerging(null);
+          }}
+          onCancel={() => setMerging(null)}
+        />
+      )}
       {form && (
         <ApplicationForm
           existing={form.existing}
