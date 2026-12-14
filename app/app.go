@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net/url"
 	"os"
 	"time"
 
@@ -55,4 +57,24 @@ func (a *App) SaveTextFile(defaultName, content string) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// Pages the UI may open in your browser (setup help). Anything else is refused.
+var openableHosts = map[string]bool{"myaccount.google.com": true, "support.google.com": true}
+
+// OpenURL opens an https link to an allowed page in your default browser.
+func (a *App) OpenURL(link string) error {
+	if err := checkOpenable(link); err != nil {
+		return err
+	}
+	runtime.BrowserOpenURL(a.ctx, link)
+	return nil
+}
+
+func checkOpenable(link string) error {
+	u, err := url.Parse(link)
+	if err != nil || u.Scheme != "https" || u.User != nil || !openableHosts[u.Hostname()] || u.Port() != "" {
+		return errors.New("refusing to open this link")
+	}
+	return nil
 }

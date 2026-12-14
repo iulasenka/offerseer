@@ -51,6 +51,7 @@ export class CoreError extends Error {
 /** Turn FastAPI error details (a string, or a list of validation errors) into one readable sentence. */
 export function describeError(detail: unknown): string {
   if (typeof detail === "string") return detail;
+  if (detail && typeof detail === "object" && "message" in detail) return String(detail.message);
   if (Array.isArray(detail)) {
     return detail
       .map((d) => String((d as { msg?: string }).msg ?? d).replace(/^Value error, /, ""))
@@ -224,4 +225,61 @@ export const applicationsApi = {
   exportCsv: () => apiText("/api/applications/export.csv"),
   getGhosting: () => api<Ghosting>("/api/settings/ghosting"),
   setGhosting: (body: Ghosting) => api<Ghosting>("/api/settings/ghosting", json("PUT", body)),
+};
+
+// ------------------------------------------------------------------ Gmail (Stage 2)
+
+export type GmailRules = {
+  since: string;
+  from_hiring_systems: boolean;
+  keywords: boolean;
+  label: string | null;
+  skip_promotions: boolean;
+  custom_query: string | null;
+};
+
+export type GmailConnection = {
+  account: string;
+  status: "setup" | "connected" | "needs_reconnect" | "disconnected";
+  rules: GmailRules;
+  query: string | null;
+  email_count: number;
+  last_check_at: string | null;
+  last_success_at: string | null;
+  last_message_at: string | null;
+  auth_failures: number;
+  broken_since: string | null;
+  last_error: string | null;
+  last_error_at: string | null;
+};
+
+export type GmailStatus = {
+  keyring_available: boolean;
+  connection: GmailConnection | null;
+  progress: { running: boolean; phase: string | null; total: number; done: number; started_at: string | null };
+  next_check_at: string | null;
+  history: { at: string; event: string; detail: string | null }[];
+};
+
+export type GmailPreview = {
+  query: string;
+  count: number;
+  newest: { subject: string | null; from_name: string | null; from_addr: string | null; sent_at: string | null }[];
+};
+
+const post = (body?: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body ?? {}) });
+
+export const gmailApi = {
+  status: () => api<GmailStatus>("/api/gmail/status"),
+  test: (address: string, app_password: string) =>
+    api<{ ok: boolean; account: string }>("/api/gmail/test", post({ address, app_password })),
+  connect: (address: string, app_password: string) =>
+    api<GmailStatus>("/api/gmail/connect", post({ address, app_password })),
+  preview: (rules?: GmailRules) => api<GmailPreview>("/api/gmail/preview", post({ rules: rules ?? null })),
+  setRules: (rules: GmailRules) =>
+    api<GmailStatus>("/api/gmail/rules", { method: "PUT", body: JSON.stringify(rules) }),
+  startImport: (rules?: GmailRules) => api<GmailStatus>("/api/gmail/import", post({ rules: rules ?? null })),
+  reconnect: (app_password: string) => api<GmailStatus>("/api/gmail/reconnect", post({ app_password })),
+  disconnect: () => api<GmailStatus>("/api/gmail/disconnect", post()),
+  syncNow: () => api<GmailStatus>("/api/gmail/sync", post()),
 };
