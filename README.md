@@ -26,10 +26,15 @@ used when you ask for it, item by item.
 sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 # Go 1.26+ from https://go.dev/dl/, then the Wails CLI
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
-wails doctor   # checks everything is in place
+wails doctor   # checks everything is in place (see note below)
 # uv (Python) and Node.js 26 LTS (22.12+ works) are also needed
 make setup
 ```
+
+`wails doctor` may report **"Required dependencies missing: libwebkit"** on Ubuntu 24.04. It looks for
+WebKitGTK 4.0, which 24.04 no longer ships; OfferSeer builds against 4.1 (`make dev` passes the
+`webkit2_41` tag), so the warning can be ignored once `libwebkit2gtk-4.1-dev` is installed.
+The optional `nsis` it suggests is only for building Windows installers, which CI does.
 
 ### Every day
 
