@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OfferSeer — Skill gaps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14171F;background:#F4F5F8}
+a{color:#2457C5}a:hover{color:#1A3F94}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:8px;color:#C9CDD8;text-decoration:none;font-size:14px}
+.nav a:hover{background:#262B37;color:#fff}
+.nav a.on{background:#2E3546;color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid #E2E5EC;border-radius:12px;padding:20px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#5A6172;font-size:12px;padding:8px 10px;border-bottom:1px solid #E2E5EC}
+.t td{padding:11px 10px;border-bottom:1px solid #EEF0F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;text-decoration:none;border:1px solid #CDD2DC;background:#fff;color:#14171F;cursor:pointer;box-sizing:border-box}
+.btn.p{background:#2457C5;border-color:#2457C5;color:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Main" style="flex: 1 1 220px; background: #14171F; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="padding: 4px 12px 20px">
+<div style="font: 700 21px 'Space Grotesk', sans-serif; color: #fff">OfferSeer</div>
+<div style="font-size: 12px; color: #9AA1B2; margin-top: 4px">Private · stored on this device</div>
+</div>
+<a href="Main.dc.html">Dashboard</a>
+<a href="Applications.dc.html">Applications <span style="font-size: 12px; color: #9AA1B2">64</span></a>
+<a href="Review.dc.html">Review queue <span style="font-size: 12px; background: #B4530B; color: #fff; border-radius: 10px; padding: 1px 8px">5</span></a>
+<a href="Documents.dc.html">Documents</a>
+<a href="Interview.dc.html">Interviews</a>
+<a class="on" href="Gaps.dc.html">Skill gaps</a>
+<a href="Sync.dc.html">Connections</a>
+<a href="Privacy.dc.html">Privacy &amp; AI</a>
+<div style="margin-top: auto; background: #1E2330; border-radius: 10px; padding: 14px; font-size: 12px; color: #C9CDD8; line-height: 1.5">
+<div style="color: #fff; font-weight: 600; font-size: 13px">Workstation</div>
+<div>Active device · synced 2 min ago</div>
+<div>Local AI: 2 jobs running</div>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1240px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+<div>
+<h1 style="margin: 0; font: 600 32px 'Space Grotesk', sans-serif">Skill gaps &amp; coaching</h1>
+<p style="margin: 6px 0 0; color: #5A6172; font-size: 14px">From 41 job descriptions, 6 resumes, 7 interview transcripts and 5 pieces of feedback · updated today</p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button class="btn" type="button">Only roles I starred</button>
+<button class="btn" type="button">How is this calculated?</button>
+</div>
+</div>
+
+<section class="card" style="overflow-x: auto" aria-labelledby="g">
+<h2 id="g" style="margin: 0 0 4px; font-size: 16px">Ranked gaps</h2>
+<p style="margin: 0 0 12px; font-size: 13px; color: #5A6172">Gap = how often roles ask for it × how weak your evidence is × how often it shows up when things go wrong</p>
+<table class="t" style="min-width: 760px">
+<thead><tr><th scope="col" style="width: 26%">Skill or experience</th><th scope="col" style="width: 14%">In job descriptions</th><th scope="col" style="width: 16%">Your evidence</th><th scope="col" style="width: 26%">Where it hurt</th><th scope="col" style="width: 18%">Gap</th></tr></thead>
+<tbody>
+<tr style="background: #FBF1E8"><td style="font-weight: 600">A/B testing &amp; experiment design</td><td>71% · must-have in 22</td><td>Weak · 1 resume line</td><td>2 weak interview answers, 2 feedback notes</td><td><div style="display: flex; align-items: center; gap: 8px"><div style="flex: 1; height: 10px; background: #F1E4D8; border-radius: 4px"><div style="width: 92%; height: 100%; background: #B4530B; border-radius: 4px"></div></div><span style="font-weight: 600">High</span></div></td></tr>
+<tr><td style="font-weight: 600">dbt / data modeling</td><td>48% · must-have in 9</td><td>None found</td><td>More common in rejected applications (n small)</td><td><div style="display: flex; align-items: center; gap: 8px"><div style="flex: 1; height: 10px; background: #F1E4D8; border-radius: 4px"><div style="width: 70%; height: 100%; background: #B4530B; border-radius: 4px"></div></div><span style="font-weight: 600">High</span></div></td></tr>
+<tr><td style="font-weight: 600">Quantified impact in answers</td><td>— (interview skill)</td><td>3 of 9 answers had a number</td><td>Seen in 5 of 7 interviews</td><td><div style="display: flex; align-items: center; gap: 8px"><div style="flex: 1; height: 10px; background: #F1E4D8; border-radius: 4px"><div style="width: 58%; height: 100%; background: #B4530B; border-radius: 4px"></div></div><span style="font-weight: 600">Medium</span></div></td></tr>
+<tr><td style="font-weight: 600">Python for analysis</td><td>35%</td><td>Medium · 2 projects</td><td>Not seen</td><td><div style="display: flex; align-items: center; gap: 8px"><div style="flex: 1; height: 10px; background: #F1E4D8; border-radius: 4px"><div style="width: 28%; height: 100%; background: #B4530B; border-radius: 4px"></div></div><span>Low</span></div></td></tr>
+<tr><td style="font-weight: 600">SQL</td><td>90%</td><td>Strong · resume + Q7</td><td>Praised in 2 feedback notes</td><td><div style="display: flex; align-items: center; gap: 8px"><div style="flex: 1; height: 10px; background: #F1E4D8; border-radius: 4px"><div style="width: 4%; height: 100%; background: #B4530B; border-radius: 4px"></div></div><span style="color: #17603A; font-weight: 600">Strength</span></div></td></tr>
+</tbody>
+</table>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 3 1 520px; display: flex; flex-direction: column; gap: 14px" aria-labelledby="p">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center">
+<h2 id="p" style="margin: 0; font-size: 16px">Coaching plan · A/B testing &amp; experiment design</h2>
+<span style="font-size: 13px; color: #5A6172">2 of 5 done</span>
+</div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<li><label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0">Finish the experimentation course <span style="color: #5A6172">(certificate in Documents)</span></label></li>
+<li><label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 0">Write a one-page test plan template: hypothesis, primary metric, guardrails, sample size, duration</label></li>
+<li><label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" style="width: 20px; height: 20px; margin: 0">Practise 3 mock questions out loud and record them (the app will score them)</label></li>
+<li><label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" style="width: 20px; height: 20px; margin: 0">Add the pricing-page test from your last job to your "Product analytics" base resume, with the result</label></li>
+<li><label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" style="width: 20px; height: 20px; margin: 0">Prepare a 2-minute STAR story about a test that failed</label></li>
+</ul>
+<div style="background: #F4F5F8; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.6">
+<strong>Mock questions</strong><br>
+1. A test shows +3% sign-ups but −1% retention. What do you recommend?<br>
+2. Traffic is low. How do you still learn something in two weeks?<br>
+3. How would you explain a p-value to a PM?
+</div>
+</section>
+
+<section class="card" style="flex: 2 1 340px; display: flex; flex-direction: column; gap: 12px" aria-labelledby="pr">
+<h2 id="pr" style="margin: 0; font-size: 16px">Progress on this gap</h2>
+<div style="display: flex; align-items: flex-end; gap: 10px; height: 120px; border-bottom: 1px solid #CDD2DC">
+<div title="Oct: 1.4 of 5" style="flex: 1; height: 28%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div title="Nov: 1.8 of 5" style="flex: 1; height: 36%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div title="Dec: 2.1 of 5" style="flex: 1; height: 42%; background: #2457C5; border-radius: 4px 4px 0 0"></div>
+<div style="flex: 1; height: 100%; border: 1px dashed #CDD2DC; border-bottom: 0; border-radius: 4px 4px 0 0; box-sizing: border-box"></div>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #5A6172"><span>Oct</span><span>Nov</span><span>Dec</span><span>next</span></div>
+<p style="margin: 0; font-size: 13px; color: #5A6172; line-height: 1.5">Average answer score on experiment questions, out of 5. Mock recordings and real interviews both count.</p>
+</section>
+</div>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1140}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OfferSeer — Documents</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14171F;background:#F4F5F8}
+a{color:#2457C5}a:hover{color:#1A3F94}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:8px;color:#C9CDD8;text-decoration:none;font-size:14px}
+.nav a:hover{background:#262B37;color:#fff}
+.nav a.on{background:#2E3546;color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid #E2E5EC;border-radius:12px;padding:20px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#5A6172;font-size:12px;padding:8px 10px;border-bottom:1px solid #E2E5EC}
+.t td{padding:11px 10px;border-bottom:1px solid #EEF0F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;text-decoration:none;border:1px solid #CDD2DC;background:#fff;color:#14171F;cursor:pointer;box-sizing:border-box}
+.btn.p{background:#2457C5;border-color:#2457C5;color:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Main" style="flex: 1 1 220px; background: #14171F; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="padding: 4px 12px 20px">
+<div style="font: 700 21px 'Space Grotesk', sans-serif; color: #fff">OfferSeer</div>
+<div style="font-size: 12px; color: #9AA1B2; margin-top: 4px">Private · stored on this device</div>
+</div>
+<a href="Main.dc.html">Dashboard</a>
+<a href="Applications.dc.html">Applications <span style="font-size: 12px; color: #9AA1B2">64</span></a>
+<a href="Review.dc.html">Review queue <span style="font-size: 12px; background: #B4530B; color: #fff; border-radius: 10px; padding: 1px 8px">5</span></a>
+<a class="on" href="Documents.dc.html">Documents</a>
+<a href="Interview.dc.html">Interviews</a>
+<a href="Gaps.dc.html">Skill gaps</a>
+<a href="Sync.dc.html">Connections</a>
+<a href="Privacy.dc.html">Privacy &amp; AI</a>
+<div style="margin-top: auto; background: #1E2330; border-radius: 10px; padding: 14px; font-size: 12px; color: #C9CDD8; line-height: 1.5">
+<div style="color: #fff; font-weight: 600; font-size: 13px">Workstation</div>
+<div>Active device · synced 2 min ago</div>
+<div>Local AI: 2 jobs running</div>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1240px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end">
+<div>
+<h1 style="margin: 0; font: 600 32px 'Space Grotesk', sans-serif">Documents</h1>
+<p style="margin: 6px 0 0; color: #5A6172; font-size: 14px">A few base resumes, and the tailored copy you sent to each job. Originals are kept unchanged.</p>
+</div>
+<button class="btn p" type="button">Upload files</button>
+</div>
+
+<div role="status" style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; background: #EEF3FC; border: 1px solid #C9D7F5; border-radius: 10px; padding: 12px 16px; font-size: 14px">
+<span><strong>Resume - Quarry Health - Analytics Lead.docx</strong> was saved in Word. It's linked to that application as its tailored resume (11% changed from base).</span>
+<span style="display: flex; gap: 8px"><a class="btn" href="Applications.dc.html">Open application</a><button class="btn" type="button">See changes</button></span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="tablist" aria-label="Document kind">
+<button class="btn" type="button" role="tab" aria-selected="true" style="background: #14171F; color: #fff; border-color: #14171F">Resumes</button>
+<button class="btn" type="button" role="tab" aria-selected="false">Cover letters</button>
+<button class="btn" type="button" role="tab" aria-selected="false">Job descriptions</button>
+<button class="btn" type="button" role="tab" aria-selected="false">Portfolio &amp; certificates</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px">
+<div class="card" style="border: 2px solid #2457C5"><div style="font-size: 12px; font-weight: 600; color: #5A6172">BASE RESUME</div><div style="font-weight: 600; font-size: 16px; margin-top: 4px">Product analytics</div><div style="font-size: 13px; color: #5A6172; margin-top: 6px; line-height: 1.5">51 tailored copies · replied 31%<br>Base last edited 14 Oct (metrics-first rewrite)</div></div>
+<div class="card"><div style="font-size: 12px; font-weight: 600; color: #5A6172">BASE RESUME</div><div style="font-weight: 600; font-size: 16px; margin-top: 4px">BI &amp; reporting</div><div style="font-size: 13px; color: #5A6172; margin-top: 6px; line-height: 1.5">13 tailored copies · replied 15%<br>Base last edited 20 Sep</div></div>
+<div style="border: 2px dashed #CDD2DC; border-radius: 12px; padding: 18px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 14px; color: #5A6172">Drop a resume here to add a base, or a tailored copy for an application</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 3 1 560px; padding: 16px 12px 8px; overflow-x: auto" aria-labelledby="tc">
+<h2 id="tc" style="margin: 0 6px 4px; font-size: 16px">Tailored copies of "Product analytics"</h2>
+<p style="margin: 0 6px 10px; font-size: 13px; color: #5A6172">Job-description coverage = share of the job's must-haves your resume shows, before and after tailoring</p>
+<table class="t" style="min-width: 560px">
+<thead><tr><th scope="col" style="width: 34%">Application</th><th scope="col" style="width: 18%">Changed</th><th scope="col" style="width: 26%">JD coverage</th><th scope="col" style="width: 22%">Outcome</th></tr></thead>
+<tbody>
+<tr style="background: #EEF3FC"><td style="font-weight: 600">Quarry Health · Analytics Lead</td><td>11%</td><td>55% → 82%</td><td><span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #3268CF; flex: none"></span>Screening</span></td></tr>
+<tr><td style="font-weight: 600">Brightloom · Sr Product Analyst</td><td>14%</td><td>60% → 85%</td><td><span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #2457C5; flex: none"></span>Interviewing · round 2</span></td></tr>
+<tr><td style="font-weight: 600">Ostra Logistics · Data Analyst II</td><td>3%</td><td>62% → 66%</td><td><span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #6990DC; flex: none"></span>Applied</span></td></tr>
+<tr><td style="font-weight: 600">Fernway · Product Analyst</td><td>2%</td><td>48% → 50%</td><td><span style="display: inline-flex; align-items: center; gap: 6px; background: #FBEFE3; border: 1px dashed #B5600D; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #B5600D; flex: none"></span>Ghosted</span></td></tr>
+<tr><td style="font-weight: 600">Halden Labs · Sr Data Analyst</td><td>18%</td><td>58% → 88%</td><td><span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #123172; flex: none"></span>Offer</span></td></tr>
+</tbody>
+</table>
+<p style="margin: 10px 6px 8px; font-size: 13px; color: #5A6172; line-height: 1.5">Copies tailored to 75%+ coverage got replies 46% of the time (n=24), lightly tailored ones 18% (n=27).</p>
+</section>
+
+<aside class="card" style="flex: 2 1 380px; display: flex; flex-direction: column; gap: 12px" aria-labelledby="df">
+<div>
+<h2 id="df" style="margin: 0; font-size: 16px">Quarry Health copy vs base</h2>
+<div style="font-size: 13px; color: #5A6172; margin-top: 2px">2 bullets added · 3 reworded · 1 removed · summary rewritten</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5">
+<div style="background: #E8F4EC; border-radius: 6px; padding: 8px 10px"><strong style="color: #17603A">+ Added</strong> Built a cohort retention model in SQL used by 4 product teams</div>
+<div style="background: #E8F4EC; border-radius: 6px; padding: 8px 10px"><strong style="color: #17603A">+ Added</strong> Led the analytics for 3 pricing experiments (+6% conversion)</div>
+<div style="background: #F4F5F8; border-radius: 6px; padding: 8px 10px"><strong>~ Reworded</strong> "Created dashboards" → "Owned the KPI dashboard for 120 managers"</div>
+<div style="background: #F7ECEC; border-radius: 6px; padding: 8px 10px"><strong style="color: #8C2525">− Removed</strong> Maintained weekly Excel reports</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button class="btn" type="button">Open in Word</button>
+<button class="btn" type="button">Save as…</button>
+</div>
+</aside>
+</div>
+
+<section class="card" style="overflow-x: auto" aria-labelledby="bl">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 4px">
+<h2 id="bl" style="margin: 0; font-size: 16px">Bullets across your tailored resumes</h2>
+<span style="font-size: 13px; color: #5A6172">The app splits each copy into bullets and matches similar wording</span>
+</div>
+<table class="t" style="min-width: 760px; margin-top: 8px">
+<thead><tr><th scope="col" style="width: 46%">Bullet</th><th scope="col" style="width: 14%">In base?</th><th scope="col" style="width: 12%">Used in</th><th scope="col" style="width: 12%">Replied</th><th scope="col" style="width: 16%">Suggestion</th></tr></thead>
+<tbody>
+<tr><td>Led the analytics for 3 pricing experiments (+6% conversion)</td><td>No</td><td>9 copies</td><td>56%</td><td><button class="btn" type="button" style="min-height: 36px; font-size: 13px">Add to base</button></td></tr>
+<tr><td>Built a cohort retention model in SQL used by 4 product teams</td><td>No</td><td>6 copies</td><td>50%</td><td><button class="btn" type="button" style="min-height: 36px; font-size: 13px">Add to base</button></td></tr>
+<tr><td>Owned the KPI dashboard for 120 managers</td><td>Yes</td><td>48 copies</td><td>31%</td><td><span style="color: #5A6172">Keep</span></td></tr>
+<tr><td>Maintained weekly Excel reports</td><td>Yes</td><td>19 copies</td><td>11%</td><td><span style="color: #8A3E07; font-weight: 600">Consider removing</span></td></tr>
+</tbody>
+</table>
+<p style="margin: 10px 0 0; font-size: 13px; color: #5A6172">Small numbers: treat these as hints, not proof. Bullets are often added for jobs that were a better fit anyway.</p>
+</section>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

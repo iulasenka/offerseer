@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OfferSeer — Connections, broken state</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14171F;background:#F4F5F8}
+a{color:#2457C5}a:hover{color:#1A3F94}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:8px;color:#C9CDD8;text-decoration:none;font-size:14px}
+.nav a:hover{background:#262B37;color:#fff}
+.nav a.on{background:#2E3546;color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid #E2E5EC;border-radius:12px;padding:20px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#5A6172;font-size:12px;padding:8px 10px;border-bottom:1px solid #E2E5EC}
+.t td{padding:11px 10px;border-bottom:1px solid #EEF0F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;text-decoration:none;border:1px solid #CDD2DC;background:#fff;color:#14171F;cursor:pointer;box-sizing:border-box}
+.btn.p{background:#2457C5;border-color:#2457C5;color:#fff}
+</style>
+</helmet>
+<dc-import name="Sync" connection="broken" hint-size="100%,1440px"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

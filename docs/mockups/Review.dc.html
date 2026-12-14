@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OfferSeer — Review queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14171F;background:#F4F5F8}
+a{color:#2457C5}a:hover{color:#1A3F94}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-radius:8px;color:#C9CDD8;text-decoration:none;font-size:14px}
+.nav a:hover{background:#262B37;color:#fff}
+.nav a.on{background:#2E3546;color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid #E2E5EC;border-radius:12px;padding:20px;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t th{text-align:left;font-weight:600;color:#5A6172;font-size:12px;padding:8px 10px;border-bottom:1px solid #E2E5EC}
+.t td{padding:11px 10px;border-bottom:1px solid #EEF0F4;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;text-decoration:none;border:1px solid #CDD2DC;background:#fff;color:#14171F;cursor:pointer;box-sizing:border-box}
+.btn.p{background:#2457C5;border-color:#2457C5;color:#fff}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh">
+<nav class="nav" aria-label="Main" style="flex: 1 1 220px; background: #14171F; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="padding: 4px 12px 20px">
+<div style="font: 700 21px 'Space Grotesk', sans-serif; color: #fff">OfferSeer</div>
+<div style="font-size: 12px; color: #9AA1B2; margin-top: 4px">Private · stored on this device</div>
+</div>
+<a href="Main.dc.html">Dashboard</a>
+<a href="Applications.dc.html">Applications <span style="font-size: 12px; color: #9AA1B2">64</span></a>
+<a class="on" href="Review.dc.html">Review queue <span style="font-size: 12px; background: #B4530B; color: #fff; border-radius: 10px; padding: 1px 8px">5</span></a>
+<a href="Documents.dc.html">Documents</a>
+<a href="Interview.dc.html">Interviews</a>
+<a href="Gaps.dc.html">Skill gaps</a>
+<a href="Sync.dc.html">Connections</a>
+<a href="Privacy.dc.html">Privacy &amp; AI</a>
+<div style="margin-top: auto; background: #1E2330; border-radius: 10px; padding: 14px; font-size: 12px; color: #C9CDD8; line-height: 1.5">
+<div style="color: #fff; font-weight: 600; font-size: 13px">Workstation</div>
+<div>Active device · synced 2 min ago</div>
+<div>Local AI: 2 jobs running</div>
+</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1240px; display: flex; flex-direction: column; gap: 20px">
+<div>
+<h1 style="margin: 0; font: 600 32px 'Space Grotesk', sans-serif">Review queue</h1>
+<p style="margin: 6px 0 0; color: #5A6172; font-size: 14px">5 items the app wasn't confident about. Your fixes are remembered and applied to similar emails next time.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 1 1 320px; padding: 8px; display: flex; flex-direction: column; gap: 4px" aria-label="Items to review">
+<button type="button" style="text-align: left; border: 0; background: #EEF3FC; border-radius: 8px; padding: 12px; font: 14px Inter, sans-serif; color: #14171F; cursor: pointer"><div style="font-weight: 600">"Next steps for your application"</div><div style="font-size: 13px; color: #5A6172; margin-top: 2px">talent@quarryhealth.example · guess: Interview invite · 58%</div></button>
+<button type="button" style="text-align: left; border: 0; background: #fff; border-radius: 8px; padding: 12px; font: 14px Inter, sans-serif; color: #14171F; cursor: pointer"><div style="font-weight: 600">"Quick question about your background"</div><div style="font-size: 13px; color: #5A6172; margin-top: 2px">Direct email · guess: Recruiter outreach · 61%</div></button>
+<button type="button" style="text-align: left; border: 0; background: #fff; border-radius: 8px; padding: 12px; font: 14px Inter, sans-serif; color: #14171F; cursor: pointer"><div style="font-weight: 600">"Update on Data Analyst II"</div><div style="font-size: 13px; color: #5A6172; margin-top: 2px">Workday · guess: Rejection · 66% · 2 matching applications</div></button>
+<button type="button" style="text-align: left; border: 0; background: #fff; border-radius: 8px; padding: 12px; font: 14px Inter, sans-serif; color: #14171F; cursor: pointer"><div style="font-weight: 600">"Interview_notes_Fernway.docx"</div><div style="font-size: 13px; color: #5A6172; margin-top: 2px">OneDrive · which application? 2 candidates</div></button>
+<button type="button" style="text-align: left; border: 0; background: #fff; border-radius: 8px; padding: 12px; font: 14px Inter, sans-serif; color: #14171F; cursor: pointer"><div style="font-weight: 600">"Your weekly job alerts"</div><div style="font-size: 13px; color: #5A6172; margin-top: 2px">Job board · guess: Not job-related · 52%</div></button>
+</section>
+
+<section class="card" style="flex: 2 1 560px; display: flex; flex-direction: column; gap: 18px" aria-label="Selected item">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; color: #5A6172">
+<span>From talent@quarryhealth.example · 12 Dec, 16:04 · Gmail</span>
+<a href="Applications.dc.html">Open in Gmail</a>
+</div>
+<div style="border: 1px solid #E2E5EC; border-radius: 10px; padding: 16px 18px; font-size: 14px; line-height: 1.6; background: #FBFBFC">
+<div style="font-weight: 600; margin-bottom: 8px">Next steps for your application</div>
+<p style="margin: 0 0 8px">Hi, thanks for your time on the call last week. The team would like to move forward. Could you share your availability for a 60-minute conversation with two of our analysts next week?</p>
+<p style="margin: 0; color: #5A6172">— Talent team, Quarry Health</p>
+</div>
+
+<div style="background: #F4F5F8; border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.5">
+<strong>Why the app is unsure:</strong> no ATS template matched; the local AI read it as an interview invite (58%), but it could also be scheduling for the screen you already had.
+</div>
+
+<p style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; font-size: 13px; color: #5A6172">Stage if you confirm: <span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #3268CF; flex: none"></span>Screening</span> <span aria-hidden="true">→</span> <span style="display: inline-flex; align-items: center; gap: 6px; background: #EAF0FC; border: 1px solid #EAF0FC; border-radius: 12px; padding: 2px 10px 2px 8px; font-size: 12px; font-weight: 600; color: #14171F; white-space: nowrap"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #2457C5; flex: none"></span>Interviewing</span></p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Type
+<select style="min-height: 44px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>Interview invite</option><option>Scheduling</option><option>Rejection</option><option>Feedback</option><option>Not job-related</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Application
+<select style="min-height: 44px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>Quarry Health — Analytics Lead</option><option>Create new application…</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">New stage
+<select style="min-height: 44px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; background: #fff"><option>Interviewing</option><option>Screening</option><option>No stage change</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Date
+<input type="text" value="12 Dec 2026" style="min-height: 44px; border: 1px solid #CDD2DC; border-radius: 8px; padding: 0 10px; font: 14px Inter, sans-serif; box-sizing: border-box"></label>
+</div>
+
+<label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked style="width: 20px; height: 20px">Treat similar emails from this sender the same way</label>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button class="btn p" type="button">Confirm</button>
+<button class="btn" type="button">Not job-related</button>
+<button class="btn" type="button">Skip for now</button>
+</div>
+</section>
+</div>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
