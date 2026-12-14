@@ -69,17 +69,24 @@ Stage 0 starts once you confirm or change these.
 
 **What's built**
 
-- **Setup flow:** Connections → Gmail, as in the mockups. You add an app password, the app tests the connection, then you choose import rules with a live preview.
-- **Read-only import:** messages are fetched through IMAP `EXAMINE`, so nothing gets marked read, using the Gmail thread and message ids. They are stored locally.
-- **Connections screen:** normal and broken states, the reconnect dialog, and the last sync time.
-- **Sync schedule:** an incremental sync runs on launch and every N minutes.
+- **Setup flow:** Connections → Connect Gmail. You paste an app password, and the app signs in to test it. Then you choose import rules (hiring systems, subject keywords, a Gmail label, skip Promotions/Social, a start date, or your own Gmail search) and check them with a live preview.
+- **Read-only import:** the mailbox is opened with IMAP `EXAMINE` and messages are fetched with `BODY.PEEK`, so nothing is marked as read. No command that changes the mailbox exists in the code. Only matching emails are downloaded. The originals go to `blobs/` in the data folder (mode 0600); sender, subject, date, Gmail thread id and labels go to the database.
+- **App password:** kept only in the OS keyring (GNOME Keyring or Windows Credential Manager), under `OfferSeer / gmail:<address>`. Without a secure keyring, the app refuses to connect.
+- **Connections screen:** connected, importing (with progress), needs-reconnecting (with "Still works / Paused") and disconnected states. Also: check now, edit rules, disconnect (forgets the password and keeps the emails), the reconnect dialog, and the connection history.
+- **Broken connection:** after 3 failed sign-ins in a row, the app stops trying (so Google doesn't lock the account). It then shows a banner on every screen and a badge on Connections. Network errors are simply retried at the next check.
+- **Sync schedule:** runs at launch, every 15 minutes while the app is open, and on "Check now". It is incremental: it uses the IMAP UID high-water mark, deduplicates by Gmail message id, and never imports the same email twice, even after rule changes.
 
 **How you validate**
 
-- [ ] Connect your Gmail. The preview shows emails you'd expect, and the import count looks right.
-- [ ] In Gmail, imported unread emails are **still unread**.
-- [ ] The app password is in the OS keyring, not in any file under the data folder (`grep` it).
-- [ ] Revoke the app password in your Google account. The Connections screen shows the broken state, and reconnecting with a new password fixes it.
+Run `make dev`, open **Connections**. Google account preparation and troubleshooting: [GMAIL_SETUP.md](GMAIL_SETUP.md).
+
+- [ ] Click **Connect Gmail**. Use the "Open Google app passwords ↗" link to create an app password named "OfferSeer", then paste it. A wrong password shows Google's answer in plain words.
+- [ ] Step 2: **Preview** shows a count and the newest matching emails you'd expect. Try the label rule or **Advanced** search, then **Start importing**. The Connections card shows progress, then the imported count.
+- [ ] In Gmail, emails that were unread before the import are **still unread**.
+- [ ] The app password is in the keyring, not in any file: `grep -r "<first 4 letters of the app password>" ~/.local/share/OfferSeer` finds nothing, and `secret-tool search service OfferSeer` (Linux) shows it.
+- [ ] Send yourself an email matching the rules (e.g. subject "Interview"). **Check now** imports it, and the count goes up by 1. Clicking again adds nothing.
+- [ ] Revoke the app password in your Google account. Click **Check now** 3 times: a red banner appears on every screen. **Fix now** → paste a new app password, and the banner disappears. Emails that arrived in between are imported.
+- [ ] **Disconnect**: the keyring entry is gone and the imported count stays.
 
 ## Stage 3: Emails → applications
 *Rest of M1.*

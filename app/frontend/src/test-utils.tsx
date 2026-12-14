@@ -3,7 +3,8 @@ import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import { AppRoutes } from "./App";
 import { ApplicationsProvider } from "./lib/applications";
-import type { ApplicationDetail, ApplicationSummary, Settings } from "./lib/core";
+import { ConnectionsProvider } from "./lib/connections";
+import type { ApplicationDetail, ApplicationSummary, GmailConnection, GmailStatus, Settings } from "./lib/core";
 import { SettingsProvider } from "./lib/settings";
 
 export const TOKEN = "x".repeat(43);
@@ -49,10 +50,31 @@ export function detailOf(a: ApplicationSummary, extra: Partial<ApplicationDetail
   };
 }
 
+export const RULES = {
+  since: "2026-08-16", from_hiring_systems: true, keywords: true, label: null, skip_promotions: true, custom_query: null,
+};
+
+export function gmailConnection(extra: Partial<GmailConnection> = {}): GmailConnection {
+  return {
+    account: "your.name@gmail.com", status: "connected", rules: { ...RULES }, query: "after:2026/08/16 (from:(greenhouse.io))",
+    email_count: 312, last_check_at: "2026-12-14T10:42:00Z", last_success_at: "2026-12-14T10:42:00Z",
+    last_message_at: "2026-12-14T08:02:00Z", auth_failures: 0, broken_since: null, last_error: null, last_error_at: null,
+    ...extra,
+  };
+}
+
+export function gmailStatus(connection: GmailConnection | null = null, extra: Partial<GmailStatus> = {}): GmailStatus {
+  return {
+    keyring_available: true, connection,
+    progress: { running: false, phase: null, total: 0, done: 0, started_at: null },
+    next_check_at: null, history: [], ...extra,
+  };
+}
+
 type Call = { method: string; path: string; body: unknown; headers: Headers };
 
 /** An in-memory stand-in for the Python core's HTTP API. */
-export function fakeCore(apps: ApplicationSummary[] = []) {
+export function fakeCore(apps: ApplicationSummary[] = [], gmailStart: GmailStatus = gmailStatus()) {
   vi.stubEnv("VITE_CORE_URL", "http://127.0.0.1:9");
   vi.stubEnv("VITE_CORE_TOKEN", TOKEN);
   const calls: Call[] = [];
@@ -60,6 +82,8 @@ export function fakeCore(apps: ApplicationSummary[] = []) {
   const list = [...apps];
   let ghosting = { after_apply_days: 30, after_interview_days: 14 };
   const json = (body: unknown, status = 200) => Response.json(body, { status });
+  const gmail = structuredClone(gmailStart);
+  const authError = (message: string) => json({ detail: { kind: "auth", message } }, 400);
 
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
     const path = url.replace(/^https?:\/\/[^/]+/, "");
@@ -68,6 +92,38 @@ export function fakeCore(apps: ApplicationSummary[] = []) {
     calls.push({ method, path, body, headers: new Headers(init.headers) });
 
     if (path === "/api/settings") return json(settings);
+    if (path === "/api/gmail/status") return json(gmail);
+    if (path === "/api/gmail/connect") {
+      if (body.app_password !== "abcd efgh ijkl mnop") return authError("Google didn't accept this address and app password.");
+      gmail.connection = gmailConnection({ account: body.address, status: "setup", email_count: 0, last_check_at: null });
+      return json(gmail);
+    }
+    if (path === "/api/gmail/preview") {
+      if (!gmail.connection) return json({ detail: { kind: "not_connected", message: "not connected" } }, 409);
+      return json({ query: body.rules?.custom_query ?? "after:2026/08/16 (from:(greenhouse.io))", count: 312,
+        newest: [{ subject: "Thank you for applying to Brightloom", from_name: "Greenhouse", from_addr: "no-reply@greenhouse.io",
+          sent_at: "2026-12-10T09:00:00Z" }] });
+    }
+    if (path === "/api/gmail/rules") {
+      gmail.connection!.rules = body;
+      return json(gmail);
+    }
+    if (path === "/api/gmail/import") {
+      if (body.rules) gmail.connection!.rules = body.rules;
+      gmail.connection!.status = "connected";
+      gmail.progress = { running: true, phase: "downloading", total: 312, done: 40, started_at: null };
+      return json(gmail);
+    }
+    if (path === "/api/gmail/reconnect") {
+      if (body.app_password !== "abcd efgh ijkl mnop") return authError("Google didn't accept this address and app password.");
+      Object.assign(gmail.connection!, { status: "connected", auth_failures: 0, broken_since: null });
+      return json(gmail);
+    }
+    if (path === "/api/gmail/disconnect") {
+      gmail.connection!.status = "disconnected";
+      return json(gmail);
+    }
+    if (path === "/api/gmail/sync") return json(gmail);
     if (path === "/api/settings/device-profile") {
       settings.device.profile_override = body.profile_override;
       settings.device.profile = body.profile_override ?? settings.device.detected_profile;
@@ -104,16 +160,18 @@ export function fakeCore(apps: ApplicationSummary[] = []) {
     return json({ detail: "not found" }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { calls, list, fetchMock };
+  return { calls, list, fetchMock, gmail };
 }
 
 export function renderAt(path: string) {
   return render(
     <SettingsProvider>
       <ApplicationsProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <AppRoutes />
-        </MemoryRouter>
+        <ConnectionsProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <AppRoutes />
+          </MemoryRouter>
+        </ConnectionsProvider>
       </ApplicationsProvider>
     </SettingsProvider>,
   );

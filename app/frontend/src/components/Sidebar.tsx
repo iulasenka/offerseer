@@ -1,5 +1,6 @@
 import { NavLink } from "react-router";
 import { useApplications } from "../lib/applications";
+import { useConnections } from "../lib/connections";
 import { useSettings } from "../lib/settings";
 
 export const NAV_ITEMS = [
@@ -18,6 +19,7 @@ const PROFILE_TEXT = { compute: "Compute device · runs local AI", light: "Light
 export function Sidebar() {
   const { settings, error } = useSettings();
   const { apps } = useApplications();
+  const { problems } = useConnections();
   return (
     <nav className="nav" aria-label="Main">
       <div className="brand">
@@ -30,6 +32,11 @@ export function Sidebar() {
           {item.to === "/applications" && apps && apps.length > 0 && (
             <span className="nav-count" aria-label={`${apps.length} applications`}>
               {apps.length}
+            </span>
+          )}
+          {item.to === "/connections" && problems.length > 0 && (
+            <span className="nav-alert" aria-label={`${problems.length} need attention`}>
+              {problems.length}
             </span>
           )}
         </NavLink>

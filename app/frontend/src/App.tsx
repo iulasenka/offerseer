@@ -1,9 +1,13 @@
 import { HashRouter, Navigate, Route, Routes } from "react-router";
+import { ConnectionBanner } from "./components/ConnectionBanner";
 import { Sidebar } from "./components/Sidebar";
 import { ApplicationsProvider } from "./lib/applications";
+import { ConnectionsProvider } from "./lib/connections";
 import { SettingsProvider } from "./lib/settings";
-import { Connections, Dashboard, Documents, Gaps, Interviews, Privacy, Review } from "./screens/Screens";
+import { Dashboard, Documents, Gaps, Interviews, Privacy, Review } from "./screens/Screens";
 import { Applications } from "./screens/Applications";
+import { Connections, GmailRulesScreen } from "./screens/Connections";
+import { GmailSetup } from "./screens/GmailSetup";
 import { SettingsScreen } from "./screens/Settings";
 
 export function AppRoutes() {
@@ -12,6 +16,7 @@ export function AppRoutes() {
       <Sidebar />
       <main className="main">
         <div className="content">
+          <ConnectionBanner />
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/applications" element={<Applications />} />
@@ -20,6 +25,8 @@ export function AppRoutes() {
             <Route path="/interviews" element={<Interviews />} />
             <Route path="/gaps" element={<Gaps />} />
             <Route path="/connections" element={<Connections />} />
+            <Route path="/connections/gmail/setup" element={<GmailSetup />} />
+            <Route path="/connections/gmail/rules" element={<GmailRulesScreen />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/settings" element={<SettingsScreen />} />
             <Route path="*" element={<Navigate to="/" replace />} />
@@ -34,9 +41,11 @@ export function App() {
   return (
     <SettingsProvider>
       <ApplicationsProvider>
-        <HashRouter>
-          <AppRoutes />
-        </HashRouter>
+        <ConnectionsProvider>
+          <HashRouter>
+            <AppRoutes />
+          </HashRouter>
+        </ConnectionsProvider>
       </ApplicationsProvider>
     </SettingsProvider>
   );

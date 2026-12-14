@@ -10,7 +10,7 @@ Security model:
 from __future__ import annotations
 
 import hmac
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -21,9 +21,11 @@ from pydantic import BaseModel
 
 from . import __version__, keystore
 from .api_applications import router as applications_router
+from .api_gmail import router as gmail_router
 from .config import Paths
 from .db import schema_version
 from .device import get_device, set_profile_override
+from .gmail_client import ImapGmailClient, MailClient
 from .state import Core, State
 
 ALLOWED_ORIGINS = [
@@ -44,13 +46,20 @@ class ProfileUpdate(BaseModel):
     profile_override: Literal["compute", "light"] | None
 
 
-def create_app(paths: Paths, token: str) -> FastAPI:
+def create_app(
+    paths: Paths,
+    token: str,
+    mail_client_factory: Callable[[], MailClient] = ImapGmailClient,
+    background_sync: bool = True,
+) -> FastAPI:
     if len(token) < 32:
         raise ValueError("token too short")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.core = State(paths, token)
+        app.state.core = State(paths, token, mail_client_factory)
+        if background_sync:
+            app.state.core.gmail.start()
         try:
             yield
         finally:
@@ -83,6 +92,7 @@ def create_app(paths: Paths, token: str) -> FastAPI:
         return await call_next(request)
 
     app.include_router(applications_router)
+    app.include_router(gmail_router)
 
     @app.get("/api/health")
     def health(s: Core) -> dict:
