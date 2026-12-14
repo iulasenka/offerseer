@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes } from "react-router";
 import { Sidebar } from "./components/Sidebar";
 import { SettingsProvider } from "./lib/settings";
 import { Applications, Connections, Dashboard, Documents, Gaps, Interviews, Privacy, Review } from "./screens/Screens";
@@ -31,7 +31,7 @@ export function AppRoutes() {
 export function App() {
   return (
     <SettingsProvider>
-      <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <HashRouter>
         <AppRoutes />
       </HashRouter>
     </SettingsProvider>

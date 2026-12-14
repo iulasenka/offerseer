@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink } from "react-router";
 import { useSettings } from "../lib/settings";
 
 export const NAV_ITEMS = [

@@ -45,10 +45,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: app/frontend/.nvmrc
           cache: npm
           cache-dependency-path: app/frontend/package-lock.json
       - run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=moderate
       - run: npx tsc --noEmit
       - run: npx vitest run
 
@@ -103,7 +105,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: app/frontend/.nvmrc
           cache: npm
           cache-dependency-path: app/frontend/package-lock.json
       - run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}

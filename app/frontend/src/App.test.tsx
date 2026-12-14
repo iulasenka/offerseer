@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import { AppRoutes } from "./App";
 import { StageChip } from "./components/StageChip";
@@ -44,7 +44,7 @@ function mockCore() {
 function renderAt(path: string) {
   return render(
     <SettingsProvider>
-      <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
       </MemoryRouter>
     </SettingsProvider>,
