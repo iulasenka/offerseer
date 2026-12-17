@@ -6,7 +6,15 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
 from . import applications as apps
-from .schemas import ApplicationCreate, ApplicationFields, GhostingSettings, MoveRequest, NoteRequest
+from .schemas import (
+    ApplicationCreate,
+    ApplicationFields,
+    GhostingSettings,
+    IdsRequest,
+    MergeRequest,
+    MoveRequest,
+    NoteRequest,
+)
 from .stages import ACTIVE, CLOSED, FUNNEL, PAUSED, STAGES
 from .state import Core
 
@@ -52,6 +60,33 @@ def export_csv(s: Core) -> Response:
 def suggestions(s: Core) -> dict:
     with s.lock:
         return apps.suggestions(s.conn)
+
+
+@router.get("/applications/duplicates")
+def duplicates(s: Core) -> dict:
+    """Groups of applications that look like the same one."""
+    with s.lock:
+        return {"groups": apps.find_duplicates(s.conn)}
+
+
+@router.post("/applications/not-duplicates")
+def not_duplicates(body: IdsRequest, s: Core) -> dict:
+    with s.lock:
+        apps.not_duplicates(s.conn, body.ids)
+        return {"groups": apps.find_duplicates(s.conn)}
+
+
+@router.post("/applications/{app_id}/merge")
+def merge(app_id: str, body: MergeRequest, s: Core) -> dict:
+    with s.lock:
+        try:
+            result = apps.merge_applications(s.conn, app_id, body.merge_ids, company=body.company,
+                                             role_title=body.role_title)  # fmt: skip
+        except apps.NotFound as e:
+            raise _not_found(str(e)) from e
+        except apps.InvalidMove as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+        return {**apps.get_application(s.conn, app_id), **result}
 
 
 @router.get("/applications/{app_id}")

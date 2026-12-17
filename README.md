@@ -33,6 +33,8 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc && nvm install 26 && nvm alias default 26
 # uv (Python) is also needed: https://docs.astral.sh/uv/
 make setup
+# Optional: local AI for sorting emails the rules don't recognise (runs only on this computer)
+curl -fsSL https://ollama.com/install.sh | sh && ollama pull llama3.1:8b
 ```
 
 `wails doctor` may report **"Required dependencies missing: libwebkit"** on Ubuntu 24.04. It looks for

@@ -1,0 +1,713 @@
+import json
+import sqlite3
+from datetime import date, timedelta
+from email.message import EmailMessage
+
+import pytest
+from fastapi.testclient import TestClient
+
+from offerseer_core import applications as apps
+from offerseer_core.app import create_app
+from offerseer_core.blobs import BlobStore
+from offerseer_core.classify import classify_rules, subject_key
+from offerseer_core.db import connect, migrate, utcnow
+from offerseer_core.device import detect_hardware, local_device_id, register_local_device, set_profile_override
+from offerseer_core.email_parse import html_to_text, parse, strip_quoted
+from offerseer_core.ids import new_ulid
+from offerseer_core.llm import LocalAISettings, LocalAIUnavailable, parse_answer
+from offerseer_core.schemas import ApplicationCreate
+from offerseer_core.triage import ReviewDecision, Triage, set_local_ai
+from tests.conftest import TOKEN
+
+TODAY = date.today()
+
+
+def ago(days: int) -> str:
+    return f"{(TODAY - timedelta(days=days)).isoformat()}T09:00:00Z"
+
+
+def eml(subject: str, body: str, sender: str, html: bool = False, calendar: bool = False, bulk: bool = False) -> bytes:
+    m = EmailMessage()
+    m["From"], m["To"], m["Subject"] = sender, "your.name@gmail.com", subject
+    if bulk:
+        m["List-Unsubscribe"] = "<mailto:unsub@example.com>"
+    if html:
+        m.set_content(body, subtype="html")
+    else:
+        m.set_content(body)
+    if calendar:
+        m.add_attachment(
+            b"BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n", maintype="text", subtype="calendar", filename="invite.ics"
+        )
+    return m.as_bytes()
+
+
+class FakeOllama:
+    answers: dict[str, dict] = {}
+    up = True
+    calls = 0
+
+    def __init__(self, settings):
+        self.settings = settings
+
+    def check(self):
+        return {
+            "available": self.up,
+            "models": ["llama3.1:8b"],
+            "model_installed": True,
+            "error": None if self.up else "Ollama isn't reachable",
+        }
+
+    def classify(self, subject, sender, body):
+        type(self).calls += 1
+        if not self.up:
+            raise LocalAIUnavailable("down")
+        return parse_answer(
+            json.dumps(
+                self.answers.get(
+                    subject,
+                    {"label": "other", "confidence": 0.4, "company": None, "role_title": None, "reason": "unclear"},
+                )
+            )
+        )
+
+
+@pytest.fixture(autouse=True)
+def reset_fake():
+    FakeOllama.answers, FakeOllama.up, FakeOllama.calls = {}, True, 0
+
+
+class World:
+    def __init__(self, paths, profile="compute"):
+        self.paths = paths.ensure()
+        self.conn = connect(paths.db_path)
+        migrate(self.conn)
+        self.device_id = local_device_id(paths.data_dir)
+        register_local_device(self.conn, self.device_id, detect_hardware())
+        set_profile_override(self.conn, self.device_id, profile)
+        self.blobs = BlobStore(paths.blobs_dir)
+        self.triage = Triage(paths, self.device_id, FakeOllama)
+        self.n = 0
+
+    def email(self, subject, body, sender="Brightloom <no-reply@us.greenhouse-mail.io>", days=10, thread=None, **kw):
+        self.n += 1
+        raw = eml(subject, body, sender, **kw)
+        digest = self.blobs.put(raw)
+        sid = new_ulid()
+        name, _, addr = sender.rpartition(" <")
+        self.conn.execute(
+            "INSERT INTO source_item (id, kind, external_id, blob_hash, fetched_at) VALUES (?, 'email', ?, ?, ?)",
+            (sid, str(1000 + self.n), digest, utcnow()),
+        )
+        self.conn.execute(
+            "INSERT INTO email (source_item_id, gm_msgid, gm_thrid, account, subject, from_name, from_addr, sent_at) "
+            "VALUES (?, ?, ?, 'your.name@gmail.com', ?, ?, ?, ?)",
+            (
+                sid,
+                str(1000 + self.n),
+                thread or str(5000 + self.n),
+                subject,
+                name or None,
+                addr.rstrip(">").lower(),
+                ago(days),
+            ),
+        )
+        return sid
+
+    def run(self):
+        return self.triage.run(today=TODAY)
+
+    def t(self, sid):
+        return self.conn.execute("SELECT * FROM email_triage WHERE source_item_id = ?", (sid,)).fetchone()
+
+    def apps(self):
+        return apps.list_applications(self.conn)
+
+    def app(self, app_id):
+        return apps.get_application(self.conn, app_id)
+
+
+@pytest.fixture
+def w(paths):
+    world = World(paths)
+    yield world
+    world.triage.close()
+
+
+RECEIPT = (
+    "Thank you for applying to Brightloom",
+    "Hi,\nThank you for your application for the Senior Product Analyst position at Brightloom.",
+)
+REJECTION = ("Update on your application", "Unfortunately, we have decided to move forward with other candidates.")
+
+
+# ---------- parsing ----------
+
+
+def test_parse_html_and_quotes():
+    raw = eml(
+        "Hi",
+        "<html><style>p{}</style><p>Thanks for applying!</p><blockquote>old stuff</blockquote>"
+        "<script>x()</script></html>",
+        "a <a@b.com>",
+        html=True,
+    )
+    assert parse(raw).text == "Thanks for applying!"
+    text = "Sounds good, Tuesday works.\n\nOn Mon, 1 Dec 2026 at 10:00, Dana <d@x.com> wrote:\n> Can you do Tuesday?"
+    assert strip_quoted(text).strip() == "Sounds good, Tuesday works."
+    assert html_to_text("<div>a</div><div>b</div>").split() == ["a", "b"]
+
+
+def test_parse_calendar_and_bulk():
+    p = parse(eml("Invitation: Interview", "You are invited", "x <x@y.com>", calendar=True, bulk=True))
+    assert p.has_calendar and p.bulk
+
+
+# ---------- rules ----------
+
+
+@pytest.mark.parametrize(
+    "subject,body,sender,label,company,role",
+    [
+        (
+            *RECEIPT,
+            "Brightloom <no-reply@us.greenhouse-mail.io>",
+            "application_received",
+            "Brightloom",
+            "Senior Product Analyst",
+        ),
+        (
+            "Update on Data Analyst II",
+            "Thank you for your interest in Ostra Logistics. Unfortunately, we have decided to move "
+            "forward with other candidates.",
+            "Ostra Logistics <ostra@myworkday.com>",
+            "rejection",
+            "Ostra Logistics",
+            "Data Analyst II",
+        ),
+        (
+            "Offer letter - Fernway",
+            "We are delighted to offer you the position.",
+            "Fernway People <people@fernway.io>",
+            "offer",
+            "Fernway",
+            None,
+        ),
+        (
+            "Invitation: Interview with Halden Labs @ Tue",
+            "Join with Google Meet",
+            "Ana <ana@haldenlabs.com>",
+            "scheduling",
+            "Halden Labs",
+            None,
+        ),
+        (
+            "Your weekly job alerts",
+            "New jobs matching Data Analyst.",
+            "LinkedIn <jobalerts-noreply@linkedin.com>",
+            "other",
+            None,
+            None,
+        ),
+    ],
+)
+def test_rules(subject, body, sender, label, company, role):
+    name, _, addr = sender.rpartition(" <")
+    c = classify_rules(subject, body, name, addr.rstrip(">"))
+    assert (c.label, c.company, c.role_title) == (label, company, role)
+    assert c.confidence >= 0.8
+
+
+def test_rejection_beats_receipt():
+    c = classify_rules(
+        "Thank you for applying",
+        "Thank you for applying. Unfortunately we will not be moving forward.",
+        "Acme",
+        "jobs@acme.com",
+    )
+    assert c.label == "rejection"
+
+
+def test_subject_key():
+    assert subject_key("Re: Interview with Ana (#123)") == "interview with ana"
+    assert subject_key("RE: Fwd: Your application 42") == "your application"
+
+
+# ---------- automatic handling ----------
+
+
+def test_receipt_creates_application_then_rejection_closes_it(w):
+    r = w.email(*RECEIPT, days=20, thread="t1")
+    assert w.run() == {"auto": 1, "review": 0, "ignored": 0}
+    [a] = w.apps()
+    assert (a["company"], a["role_title"], a["current_stage"]) == (
+        "Brightloom",
+        "Senior Product Analyst",
+        "Acknowledged",
+    )
+    assert a["applied_on"] == (TODAY - timedelta(days=20)).isoformat()
+    ev = w.conn.execute("SELECT * FROM stage_event WHERE application_id = ?", (a["id"],)).fetchone()
+    assert ev["source"] == "email" and ev["source_item_id"] == r and ev["user_verified"] == 0
+
+    w.email(*REJECTION, days=5, thread="t1")  # same thread: no company needed
+    w.run()
+    detail = w.app(a["id"])
+    assert detail["current_stage"] == "Rejected" and detail["closed_from_stage"] == "Acknowledged"
+    kinds = [t["kind"] for t in detail["timeline"]]
+    assert kinds.count("email") == 2 and kinds.count("stage") == 2
+    email_item = next(t for t in detail["timeline"] if t["kind"] == "email")
+    assert email_item["gmail_url"].startswith("https://mail.google.com/mail/")
+
+
+def test_invites_move_forward_one_step_at_a_time(w):
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Quarry Health",
+            role_title="Analytics Lead",
+            channel="company_site",
+            stage_on=TODAY - timedelta(days=30),
+        ),
+    )
+    w.email(
+        "Interview invitation",
+        "We'd like to invite you to an interview. Please share your availability.",
+        "Quarry Health Talent <talent@quarryhealth.com>",
+        days=20,
+    )
+    w.run()
+    assert w.app(app_id)["current_stage"] == "Screening"
+    w.email(
+        "Next round",
+        "We'd like to invite you to an interview with the team. Please share your availability.",
+        "Quarry Health Talent <talent@quarryhealth.com>",
+        days=10,
+    )
+    w.run()
+    assert w.app(app_id)["current_stage"] == "Interviewing"
+
+
+def test_job_alerts_are_ignored(w):
+    sid = w.email(
+        "Your weekly job alerts", "New jobs matching Data Analyst.", "LinkedIn <jobalerts@linkedin.com>", bulk=True
+    )
+    assert w.run()["ignored"] == 1
+    assert w.t(sid)["status"] == "ignored" and w.apps() == []
+
+
+def test_emails_processed_oldest_first(w):
+    w.email(*REJECTION, days=2, thread="t9")
+    w.email(*RECEIPT, days=30, thread="t9")
+    w.run()
+    [a] = w.apps()
+    assert a["current_stage"] == "Rejected"
+
+
+def test_never_moves_backwards(w):
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Brightloom",
+            role_title="Senior Product Analyst",
+            channel="referral",
+            stage="Interviewing",
+            stage_on=TODAY - timedelta(days=15),
+        ),
+    )
+    sid = w.email(*RECEIPT, days=3)
+    w.run()
+    assert w.app(app_id)["current_stage"] == "Interviewing"
+    assert w.t(sid)["status"] == "auto" and w.t(sid)["stage_event_id"] is None  # linked, no move
+
+
+def test_reopening_goes_to_review(w):
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Brightloom",
+            role_title="Analyst",
+            channel="referral",
+            stage="Rejected",
+            stage_on=TODAY - timedelta(days=40),
+        ),
+    )
+    sid = w.email(
+        "Interview invitation",
+        "We'd like to invite you to an interview. Share your availability.",
+        "Brightloom Recruiting <jobs@brightloom.com>",
+        days=5,
+    )
+    w.run()
+    t = w.t(sid)
+    assert t["status"] == "review" and "reopen" in t["reason"] and t["application_id"] == app_id
+    assert w.app(app_id)["current_stage"] == "Rejected"
+
+
+def test_two_matching_applications_go_to_review(w):
+    for role in ("Data Analyst", "Analytics Engineer"):
+        apps.create_application(
+            w.conn,
+            ApplicationCreate(
+                company="Brightloom", role_title=role, channel="referral", stage_on=TODAY - timedelta(days=30)
+            ),
+        )
+    sid = w.email(*REJECTION, "Brightloom Recruiting <jobs@brightloom.com>", days=3)
+    w.run()
+    t = w.t(sid)
+    assert t["status"] == "review" and "2 applications match" in t["reason"]
+    item = w.triage.review_item(sid)
+    assert len(item["candidates"]) == 2
+
+
+def test_old_email_overrides_ghosting_timer(w):
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Brightloom",
+            role_title="Senior Product Analyst",
+            channel="referral",
+            stage_on=TODAY - timedelta(days=60),
+        ),
+    )
+    assert apps.run_ghost_timer(w.conn) == 1  # 30 days of silence
+    w.email(*REJECTION, "Brightloom Recruiting <jobs@brightloom.com>", days=45)  # but they had replied
+    w.run()
+    d = w.app(app_id)
+    assert d["current_stage"] == "Rejected"
+    assert not any(t.get("source") == "timer" for t in d["timeline"])
+
+
+def test_linked_email_resets_ghost_silence(w):
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Brightloom",
+            role_title="Senior Product Analyst",
+            channel="referral",
+            stage="Screening",
+            stage_on=TODAY - timedelta(days=20),
+        ),
+    )
+    w.email(
+        "Invitation: Call with Brightloom",
+        "Join Google Meet",
+        "Brightloom <no-reply@us.greenhouse-mail.io>",
+        days=5,
+        calendar=True,
+    )
+    w.run()
+    assert apps.run_ghost_timer(w.conn) == 0  # 20 days since the stage change, but 5 since their email
+    assert w.app(app_id)["current_stage"] == "Screening"
+
+
+# ---------- local AI ----------
+
+UNCLEAR = ("Quick question", "Hi, are you free to talk this week about the analyst position?")
+
+
+def test_unclear_email_goes_to_local_ai(w):
+    FakeOllama.answers["Quick question"] = {
+        "label": "interview_invite",
+        "confidence": 0.95,
+        "company": "Pinecrest",
+        "role_title": "Analyst",
+        "reason": "asks for a call",
+    }
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Pinecrest Media", role_title="Analyst", channel="company_site", stage_on=TODAY - timedelta(days=30)
+        ),
+    )
+    sid = w.email(*UNCLEAR, "Sam Lee <sam@pinecrest.com>", days=3)
+    w.run()
+    t = w.t(sid)
+    assert t["method"] == "llm" and t["confidence"] <= 0.9 and t["status"] == "auto"
+    assert w.app(app_id)["current_stage"] == "Screening"
+
+
+def test_light_device_never_calls_ai(paths):
+    w = World(paths, profile="light")
+    try:
+        sid = w.email(*UNCLEAR, "Sam Lee <sam@pinecrest.com>")
+        w.run()
+        assert FakeOllama.calls == 0
+        assert w.t(sid)["status"] == "review" and "light device" in w.t(sid)["reason"]
+    finally:
+        w.triage.close()
+
+
+def test_ai_turned_off_or_down(w):
+    set_local_ai(w.conn, LocalAISettings(enabled=False))
+    s1 = w.email(*UNCLEAR, "Sam Lee <sam@pinecrest.com>")
+    w.run()
+    assert FakeOllama.calls == 0 and "turned off" in w.t(s1)["reason"]
+    set_local_ai(w.conn, LocalAISettings(enabled=True))
+    FakeOllama.up = False
+    s2 = w.email("Another one", "Hello there", "Sam Lee <sam@pinecrest.com>")
+    w.run()
+    assert w.t(s2)["status"] == "review" and "unavailable" in w.t(s2)["reason"]
+
+
+def test_ai_answers_are_validated():
+    assert parse_answer("not json").confidence == 0.0
+    assert parse_answer('{"label": "hire me", "confidence": 1}').confidence == 0.0
+    c = parse_answer('{"label": "offer", "confidence": 3, "company": "null", "role_title": " PM ", "reason": "x"}')
+    assert (c.label, c.confidence, c.company, c.role_title) == ("offer", 0.9, None, "PM")
+
+
+def test_ai_only_on_this_computer():
+    with pytest.raises(ValueError):
+        LocalAISettings(url="http://ollama.example.com:11434")
+    with pytest.raises(ValueError):
+        LocalAISettings(url="https://127.0.0.1:11434")
+    assert LocalAISettings(url="http://localhost:11434/").url == "http://localhost:11434"
+
+
+# ---------- review queue ----------
+
+
+def test_confirm_and_learn(w):
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Pinecrest Media", role_title="Analyst", channel="company_site", stage_on=TODAY - timedelta(days=30)
+        ),
+    )
+    FakeOllama.up = False
+    sid = w.email("A question", "Hi! Can we find 30 minutes next week?", "Sam Lee <sam@pinecrest.com>", days=6)
+    w.run()
+    assert w.t(sid)["status"] == "review"
+    w.triage.confirm(
+        sid,
+        ReviewDecision(
+            label="interview_invite",
+            application_id=app_id,
+            to_stage="Screening",
+            remember=True,
+        ),
+        today=TODAY,
+    )
+    t = w.t(sid)
+    assert (t["status"], t["method"], t["application_id"]) == ("confirmed", "you", app_id)
+    assert w.app(app_id)["current_stage"] == "Screening"
+    ev = w.conn.execute("SELECT * FROM stage_event WHERE source_item_id = ?", (sid,)).fetchone()
+    assert ev["user_verified"] == 1 and ev["source"] == "email"
+
+    # A similar email from the same sender later is handled without asking.
+    later = w.email("A question again", "Can we find another 30 minutes?", "Sam Lee <sam@pinecrest.com>", days=2)
+    w.run()
+    t = w.t(later)
+    assert t["method"] == "learned" and t["status"] == "auto"
+    assert w.app(app_id)["current_stage"] == "Interviewing"
+
+
+def test_confirm_new_application_and_not_job_related(w):
+    FakeOllama.up = False
+    sid = w.email("Hello from Northbridge", "Let's talk", "Mark Jensen <mark@northbridgetalent.com>", days=4)
+    junk = w.email("Lunch?", "Pizza on Friday?", "Mark Jensen <mark@northbridgetalent.com>", days=3)
+    w.run()
+    w.triage.confirm(
+        sid,
+        ReviewDecision(
+            label="recruiter_outreach",
+            to_stage="Approached",
+            new_application=ApplicationCreate(
+                company=None,
+                client_disclosed=False,
+                role_title="Analytics Lead",
+                channel="recruiter",
+                recruiter_name="Mark Jensen",
+                recruiter_type="agency",
+                recruiter_organisation="Northbridge",
+            ),
+        ),
+        today=TODAY,
+    )
+    [a] = w.apps()
+    assert a["current_stage"] == "Approached" and a["company_disclosed"] is False
+    w.triage.confirm(junk, ReviewDecision(label="other"), today=TODAY)
+    assert w.t(junk)["status"] == "ignored"
+    assert [i["id"] for i in w.triage.review_items()] == []
+
+
+def test_send_to_review_undoes_automatic_move(w):
+    w.email(*RECEIPT, days=20, thread="t1")
+    rej = w.email(*REJECTION, days=5, thread="t1")
+    w.run()
+    [a] = w.apps()
+    assert a["current_stage"] == "Rejected"
+    item = w.triage.send_to_review(rej)
+    assert item["status"] == "review" and "undone" in item["reason"]
+    assert w.app(a["id"])["current_stage"] == "Acknowledged"
+
+
+def test_teaching_a_rule_reprocesses_queue(w):
+    FakeOllama.up = False
+    a = w.email("Ping", "hello", "Recruiter Bot <bot@agency.com>", days=5)
+    b = w.email("Ping 2", "hello again", "Recruiter Bot <bot@agency.com>", days=4)
+    w.run()
+    w.triage.confirm(a, ReviewDecision(label="other", remember=True, remember_whole_sender=True), today=TODAY)
+    w.run()
+    assert w.t(b)["status"] == "ignored" and w.t(b)["method"] == "learned"
+
+
+# ---------- API ----------
+
+
+@pytest.fixture
+def api(paths, memory_keyring):
+    app = create_app(paths, TOKEN, background_sync=False, ollama_factory=FakeOllama)
+    with TestClient(app) as c:
+        c.headers["Authorization"] = f"Bearer {TOKEN}"
+        c.core = app.state.core
+        yield c
+
+
+def test_api_review_flow(api, paths):
+    w = World(paths)
+    FakeOllama.up = False
+    sid = w.email("A question", "Hi! Can we find 30 minutes next week?", "Sam Lee <sam@pinecrest.com>", days=6)
+    w.triage.close()
+    api.core.triage.run()
+    s = api.get("/api/triage/status").json()
+    assert s["counts"]["review"] == 1 and s["unprocessed"] == 0
+    [item] = api.get("/api/review").json()["items"]
+    assert item["id"] == sid and item["subject"] == "A question"
+    detail = api.get(f"/api/review/{sid}").json()
+    assert "30 minutes" in detail["body_text"] and detail["candidates"] == []
+    bad = api.post(f"/api/review/{sid}/confirm", json={"label": "interview_invite"})
+    assert bad.status_code == 422
+    ok = api.post(
+        f"/api/review/{sid}/confirm",
+        json={
+            "label": "interview_invite",
+            "to_stage": "Screening",
+            "new_application": {"company": "Pinecrest Media", "role_title": "Analyst", "channel": "company_site"},
+        },
+    )
+    assert ok.status_code == 200 and ok.json()["counts"]["confirmed"] == 1
+    [a] = api.get("/api/applications").json()["applications"]
+    assert a["current_stage"] == "Screening"
+    assert api.post(f"/api/emails/{sid}/send-to-review").json()["status"] == "review"
+    assert api.get("/api/review/nope").status_code == 404
+
+
+def test_api_local_ai_settings(api):
+    assert api.get("/api/settings/local-ai").json()["model"] == "llama3.1:8b"
+    assert (
+        api.put(
+            "/api/settings/local-ai", json={"enabled": True, "model": "qwen2.5:7b", "url": "http://evil.example:11434"}
+        ).status_code
+        == 422
+    )
+    r = api.put(
+        "/api/settings/local-ai", json={"enabled": False, "model": "qwen2.5:7b", "url": "http://127.0.0.1:11434"}
+    )
+    assert r.status_code == 200 and api.get("/api/settings/local-ai").json()["enabled"] is False
+    assert api.post("/api/settings/local-ai/test").json()["available"] is True
+
+
+def test_gmail_sync_triggers_processing(paths, memory_keyring):
+    from offerseer_core.gmail_sync import GmailService
+    from tests.test_gmail import PASSWORD, FakeGmail
+
+    gmail = FakeGmail()
+    gmail.add(1, "Thank you for applying")
+    called = []
+    w = World(paths)
+    svc = GmailService(paths, w.device_id, gmail.client, on_new_emails=lambda: called.append(1))
+    try:
+        svc.connect("your.name@gmail.com", PASSWORD)
+        svc.start_import()
+        assert svc.sync() == {"new": 1} and called == [1]
+        assert svc.sync() == {"new": 0} and called == [1]  # nothing new: no processing
+    finally:
+        svc.close()
+        w.triage.close()
+
+
+def test_sqlite_schema_has_triage(paths):
+    conn = sqlite3.connect(paths.ensure().db_path)
+    migrate(connect(paths.db_path))
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(email)")]
+    assert "body_text" in cols
+
+
+# ---------- follow-ups ----------
+
+
+@pytest.mark.parametrize(
+    "subject,body",
+    [
+        (
+            "Reminder: complete your assessment",
+            "Just a friendly reminder to complete your online assessment by Friday.",
+        ),
+        ("Action required", "Could you please send us a copy of your right to work documents?"),
+        ("Following up", "I'm following up on my previous email - are you still interested in the role?"),
+        ("References", "Please provide two references at your earliest convenience."),
+    ],
+)
+def test_follow_up_rules(subject, body):
+    c = classify_rules(subject, body, "Brightloom Recruiting", "jobs@brightloom.com")
+    assert c.label == "follow_up" and c.confidence >= 0.8
+
+
+def test_follow_up_does_not_beat_invites_or_rejections():
+    invite = "We'd like to invite you to an interview. Please share your availability."
+    assert classify_rules("Next steps", invite, "Talent", "t@acme.com").label == "interview_invite"
+    rejection = "Unfortunately we will not be moving forward. Please let us know if you have questions."
+    assert classify_rules("Update", rejection, "Talent", "t@acme.com").label == "rejection"
+
+
+def test_follow_up_attaches_without_moving_and_resets_ghosting(w):
+    app_id = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Brightloom", role_title="Analyst", channel="referral", stage_on=TODAY - timedelta(days=25)
+        ),
+    )
+    sid = w.email(
+        "Reminder: complete your assessment",
+        "Just a friendly reminder to complete your online assessment.",
+        "Brightloom Recruiting <jobs@brightloom.com>",
+        days=3,
+    )
+    w.run()
+    t = w.t(sid)
+    assert (t["status"], t["label"], t["application_id"], t["stage_event_id"]) == ("auto", "follow_up", app_id, None)
+    assert w.app(app_id)["current_stage"] == "Applied"
+    assert apps.run_ghost_timer(w.conn) == 0  # they wrote 3 days ago
+
+
+def test_upgrade_resorts_review_queue_keeps_your_decisions(paths):
+    """Migration 0005: undecided review items are sorted again; confirmed ones stay."""
+    from offerseer_core.db import available_migrations
+
+    conn = connect(paths.ensure().db_path)
+    conn.execute(
+        "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+    )
+    for version, name, sql in available_migrations():
+        if version == 5:
+            break
+        conn.executescript(sql)
+        conn.execute("INSERT INTO schema_migrations VALUES (?, ?, ?)", (version, name, utcnow()))
+    world_ids = []
+    for i, (status, method) in enumerate([("review", "rule"), ("confirmed", "you"), ("review", "you")]):
+        sid = f"s{i}"
+        conn.execute("INSERT INTO source_item VALUES (?, 'email', ?, ?, ?)", (sid, sid, "0" * 64, utcnow()))
+        conn.execute(
+            "INSERT INTO email_triage (source_item_id, status, method, label, processed_at, updated_at) "
+            "VALUES (?, ?, ?, 'other', ?, ?)",
+            (sid, status, method, utcnow(), utcnow()),
+        )
+        world_ids.append(sid)
+    assert migrate(conn)[0] == "0005_follow_up.sql"
+    left = [r[0] for r in conn.execute("SELECT source_item_id FROM email_triage ORDER BY 1")]
+    assert left == ["s1", "s2"]
+    conn.execute(
+        "INSERT INTO email_triage (source_item_id, status, label, processed_at, updated_at) "
+        "VALUES ('s0', 'auto', 'follow_up', 'x', 'x')"
+    )

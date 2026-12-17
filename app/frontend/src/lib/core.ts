@@ -185,7 +185,18 @@ export type TimelineItem =
       is_correction: boolean;
       note: string | null;
     }
-  | { kind: "note"; id: string; occurred_at: string; text: string };
+  | { kind: "note"; id: string; occurred_at: string; text: string }
+  | {
+      kind: "email";
+      id: string;
+      occurred_at: string;
+      subject: string | null;
+      from: string | null;
+      label: EmailLabel;
+      method: "rule" | "learned" | "llm" | "you";
+      stage_event_id: string | null;
+      gmail_url: string | null;
+    };
 
 export type ApplicationDetail = ApplicationSummary & {
   fields: ApplicationFields;
@@ -198,6 +209,13 @@ export type Suggestions = {
   referrers: string[];
   recruiters: { name: string; organisation: string | null }[];
   job_boards: string[];
+};
+
+export type DuplicateGroup = {
+  ids: string[];
+  keep: string;
+  reasons: string[];
+  applications: ApplicationSummary[];
 };
 
 export type Ghosting = { after_apply_days: number; after_interview_days: number };
@@ -223,6 +241,14 @@ export const applicationsApi = {
     }),
   suggestions: () => api<Suggestions>("/api/applications/suggestions"),
   exportCsv: () => apiText("/api/applications/export.csv"),
+  duplicates: () => api<{ groups: DuplicateGroup[] }>("/api/applications/duplicates"),
+  notDuplicates: (ids: string[]) =>
+    api<{ groups: DuplicateGroup[] }>("/api/applications/not-duplicates", json("POST", { ids })),
+  merge: (keepId: string, body: { merge_ids: string[]; company?: string | null; role_title?: string | null }) =>
+    api<ApplicationDetail & { hidden_events: number }>(
+      `/api/applications/${encodeURIComponent(keepId)}/merge`,
+      json("POST", body),
+    ),
   getGhosting: () => api<Ghosting>("/api/settings/ghosting"),
   setGhosting: (body: Ghosting) => api<Ghosting>("/api/settings/ghosting", json("PUT", body)),
 };
@@ -282,4 +308,97 @@ export const gmailApi = {
   reconnect: (app_password: string) => api<GmailStatus>("/api/gmail/reconnect", post({ app_password })),
   disconnect: () => api<GmailStatus>("/api/gmail/disconnect", post()),
   syncNow: () => api<GmailStatus>("/api/gmail/sync", post()),
+};
+
+// ------------------------------------------------------------------ emails -> applications (Stage 3)
+
+export type EmailLabel =
+  | "application_received"
+  | "rejection"
+  | "interview_invite"
+  | "scheduling"
+  | "follow_up"
+  | "offer"
+  | "recruiter_outreach"
+  | "feedback"
+  | "other";
+
+export const LABEL_TEXT: Record<EmailLabel, string> = {
+  application_received: "Application received",
+  rejection: "Rejection",
+  interview_invite: "Interview invite",
+  scheduling: "Scheduling",
+  follow_up: "Follow-up or request",
+  offer: "Offer",
+  recruiter_outreach: "Recruiter outreach",
+  feedback: "Feedback",
+  other: "Not job-related",
+};
+
+export type TriageStatus = {
+  counts: { auto: number; review: number; confirmed: number; ignored: number; waiting: number };
+  unprocessed: number;
+  progress: { running: boolean; total: number; done: number };
+  generation: number;
+  local_ai: { enabled: boolean; model: string; profile: Profile; used: boolean };
+};
+
+export type ReviewSummary = {
+  id: string;
+  subject: string | null;
+  from_name: string | null;
+  from_addr: string | null;
+  sent_at: string | null;
+  label: EmailLabel | null;
+  confidence: number | null;
+  reason: string | null;
+  company: string | null;
+  candidate_count: number;
+  ats: string | null;
+};
+
+export type ReviewCandidate = {
+  id: string;
+  company: string;
+  role_title: string;
+  current_stage: string;
+  allowed_moves: { to: string; kind: MoveKind }[];
+};
+
+export type ReviewDetail = ReviewSummary & {
+  body_text: string | null;
+  status: string;
+  method: string | null;
+  role_title: string | null;
+  application_id: string | null;
+  proposed_stage: string | null;
+  candidates: ReviewCandidate[];
+  gmail_url: string | null;
+};
+
+export type ReviewDecision = {
+  label: EmailLabel;
+  application_id?: string | null;
+  new_application?: (Partial<ApplicationFields> & { role_title: string; channel: Channel }) | null;
+  to_stage?: string | null;
+  occurred_on?: string | null;
+  remember?: boolean;
+  remember_whole_sender?: boolean;
+};
+
+export type LocalAI = { enabled: boolean; model: string; url: string };
+export type LocalAICheck = { available: boolean; models: string[]; model_installed: boolean; error: string | null };
+
+export const reviewApi = {
+  status: () => api<TriageStatus>("/api/triage/status"),
+  run: () => api<TriageStatus>("/api/triage/run", { method: "POST" }),
+  list: () => api<{ items: ReviewSummary[] }>("/api/review"),
+  get: (id: string) => api<ReviewDetail>(`/api/review/${encodeURIComponent(id)}`),
+  confirm: (id: string, d: ReviewDecision) =>
+    api<TriageStatus>(`/api/review/${encodeURIComponent(id)}/confirm`, { method: "POST", body: JSON.stringify(d) }),
+  sendToReview: (id: string) =>
+    api<ReviewDetail>(`/api/emails/${encodeURIComponent(id)}/send-to-review`, { method: "POST" }),
+  localAI: () => api<LocalAI>("/api/settings/local-ai"),
+  setLocalAI: (s: LocalAI) => api<LocalAI>("/api/settings/local-ai", { method: "PUT", body: JSON.stringify(s) }),
+  testLocalAI: () => api<LocalAICheck>("/api/settings/local-ai/test", { method: "POST" }),
 };
