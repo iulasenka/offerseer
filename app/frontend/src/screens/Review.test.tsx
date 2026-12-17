@@ -42,6 +42,20 @@ test("shows the email, why the app is unsure, and the stage change; confirm send
   expect(within(nav).getByLabelText("1 to review")).toBeInTheDocument();
 });
 
+test("a withdrawn offer: Rejected is preselected for an accepted application", async () => {
+  const { calls } = fakeCore([], gmailStatus(), [
+    reviewItem("e4", { label: "rejection", proposed_stage: "Rejected", candidates: [{ id: "q1", company: "Quarry Health",
+      role_title: "Analytics Lead", current_stage: "Accepted",
+      allowed_moves: [{ to: "Offer", kind: "reopen" }, { to: "Rejected", kind: "close" }] }] }),
+  ]);
+  renderAt("/review");
+  expect(await screen.findByLabelText("New stage")).toHaveValue("Rejected");
+  expect(screen.getByText(/Stage if you confirm/)).toHaveTextContent("Accepted");
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(calls.some((c) => c.path === "/api/review/e4/confirm")).toBe(true));
+  expect(calls.find((c) => c.path === "/api/review/e4/confirm")!.body).toMatchObject({ to_stage: "Rejected" });
+});
+
 test("create a new application from an email", async () => {
   const { calls } = fakeCore([], gmailStatus(), [
     reviewItem("e3", { subject: "Thanks for applying", label: "application_received", candidates: [], application_id: null,

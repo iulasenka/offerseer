@@ -59,6 +59,25 @@ def _M(pattern: str) -> re.Pattern:
     return re.compile(pattern, re.M)
 
 
+# An offer taken back, stated as done: not a condition ("will be withdrawn if you don't sign").
+# One pattern, so several phrasings in an email can't add up to enough confidence to file it without asking.
+_TAKE_BACK = r"(?:withdraw|rescind|revoke|retract)"
+_WITHDRAWN = r"(?:withdrawn|rescinded|revoked|retracted)"
+_THE_OFFER = r"(?:your|the|our|this)\s+(?:(?:job|employment)\s+)?offer\b"
+_UNCONDITIONAL = r"(?![^.!?]{0,60}\b(?:if|unless)\b)"
+OFFER_WITHDRAWN = _P(
+    rf"\b(?:we\s+are|we['’]re|i\s+am|i['’]m)\s+(?:withdrawing|rescinding|revoking|retracting)\s+{_THE_OFFER}"
+    rf"{_UNCONDITIONAL}"
+    r"|\bwe(?:\s+must|\s+(?:have|had|need|regret|are\s+forced)\s+to|\s+decided\s+to"
+    r"|(?:\s+have|['’]ve)\s+(?:had|decided|made\s+the\s+(?:\w+\s+)?decision)\s+to)"
+    rf"\s+{_TAKE_BACK}\s+{_THE_OFFER}{_UNCONDITIONAL}"
+    r"|\boffer(?:\s+of\s+employment)?(?:\s+(?:that\s+)?we\s+(?:made|extended)(?:\s+to\s+you)?)?"
+    rf"\s+(?:has|have)\s+(?:(?:now|unfortunately|regrettably)\s+)?been\s+{_WITHDRAWN}\b"
+    r"|\bno\s+longer\s+(?:able|in\s+a\s+position)\s+to\s+(?:offer\s+you\s+(?:the|this)\s+(?:position|role|job)\b"
+    rf"|(?:proceed\s+with|honou?r)\s+{_THE_OFFER})"
+    rf"|^[^\n]{{0,60}}\boffer\s+{_WITHDRAWN}\b{_UNCONDITIONAL}"
+)
+
 PATTERNS: list[tuple[str, float, list[re.Pattern]]] = [
     ("rejection", 0.92, [
         _P(r"\bunfortunately\b.{0,200}\b(not|won't|will not|unable|decided|other candidates|another candidate)"),
@@ -67,6 +86,8 @@ PATTERNS: list[tuple[str, float, list[re.Pattern]]] = [
         _P(r"\bregret to inform\b"), _P(r"\b(have|has) not been (selected|successful)\b"), _P(r"\bnot been shortlisted\b"),
         _P(r"\bposition has (now )?been filled\b"), _P(r"\bno longer (being )?consider"), _P(r"\bunsuccessful\b"),
     ]),
+    # Before "offer", whose words these emails share. Below the threshold: too costly to get wrong.
+    ("rejection", 0.75, [OFFER_WITHDRAWN]),
     ("offer", 0.9, [
         _P(r"\b(pleased|delighted|happy|excited) to (extend|offer) you\b"), _P(r"\boffer of employment\b"),
         _P(r"^.{0,80}\b(job offer|offer letter|your offer)\b"), _P(r"\bverbal offer\b"),

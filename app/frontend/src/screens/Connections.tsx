@@ -105,7 +105,7 @@ function GmailCard({ status, onReconnect }: { status: GmailStatus; onReconnect: 
         ) : (
           <>
             last checked {when(c.last_check_at)} · {c.email_count} email{c.email_count === 1 ? "" : "s"} imported since{" "}
-            {dayOf(c.rules.since + "T12:00:00Z")}
+            {dayOf(c.rules.since + "T12:00:00")}
           </>
         )}
       </p>

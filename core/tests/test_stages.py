@@ -55,9 +55,14 @@ def test_only_offer_can_be_accepted():
         assert ("Accepted" in targets(s)) == (s == "Offer"), s
 
 
-@pytest.mark.parametrize("stage", ["Accepted", "Rejected", "Withdrawn", "Position closed"])
+@pytest.mark.parametrize("stage", ["Rejected", "Withdrawn", "Position closed"])
 def test_every_closed_state_reopens_into_the_active_band(stage):
     assert targets(stage) == set(ACTIVE)
+
+
+def test_accepted_can_reopen_or_be_rejected():
+    assert targets("Accepted", "Offer") == set(ACTIVE) | {"Rejected"}  # the offer can still be withdrawn
+    assert closed_from_after("Accepted", "Offer", "Rejected") == "Offer"
 
 
 def test_not_pursued_reopens_to_saved():

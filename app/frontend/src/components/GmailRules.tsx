@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { gmailApi, type GmailPreview, type GmailRules } from "../lib/core";
+import { todayIso } from "../lib/pipeline";
 import { when } from "../lib/time";
 
 type Props = {
@@ -81,7 +82,7 @@ export function GmailRulesEditor({ rules, onChange, savedQuery }: Props) {
         </label>
         <label className="inline-field">
           From
-          <input type="date" value={rules.since} max={new Date().toISOString().slice(0, 10)}
+          <input type="date" value={rules.since} max={todayIso()}
             onChange={(e) => e.target.value && set({ since: e.target.value })} />
         </label>
       </fieldset>

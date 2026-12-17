@@ -307,12 +307,12 @@ blob_presence(blob_hash, local[bool], remote[bool])   -- lazy blob download on l
 | Interviewing | active | Interview rounds 1…n, take-home tasks | Interview invite / calendar invite |
 | Final round | active | Last interviews before a decision | Invite naming a final round, or you |
 | Offer | active | Offer received, negotiating | Offer email, or you |
-| Accepted | closed (success) | You accepted the offer | You; can be reopened |
+| Accepted | closed (success) | You accepted the offer | You; can be reopened, or become Rejected if the offer is withdrawn |
 | Not pursued | closed | Saved, but you decided not to apply | You; can be reopened |
 | Withdrawn | closed | You said no or pulled out: from any active stage (Approached … Offer, incl. turning down an offer) or a paused one (On hold, Ghosted) | You, or your reply / withdrawal email; can be reopened |
 | On hold | paused | Employer paused hiring | Email, or you; resumes to the same stage |
 | Ghosted | paused | No reply for N days (30 after applying, 14 after an interview; adjustable) | Timer; a new reply revives it |
-| Rejected | closed | Employer said no, incl. offer rescinded | Rejection email, or you; also from Ghosted (late rejection); can be reopened |
+| Rejected | closed | Employer said no, incl. offer rescinded | Rejection email, or you; also from Ghosted (late rejection) and from Accepted (offer withdrawn); can be reopened |
 | Position closed | closed | Role filled or cancelled, not a verdict on you | Email, or you; can be reopened |
 
 Rules:
@@ -329,6 +329,8 @@ Rules:
 - **Reopening:** every closed state (Accepted, Not pursued, Withdrawn, Rejected, Position closed) can return to an active stage: by you, or by a later email (employer comes back, role
   reopens). It goes to the stage the evidence implies; reopening by email is confirmed in the review
   queue; the full history is kept and analytics still count the earlier outcome as an event.
+- **Withdrawn offer:** Accepted can become Rejected. An email never does this by itself: it's
+  confirmed in the review queue.
 - Automatic moves only go forward and may skip stages (the furthest evidenced stage wins); every move
   is a `stage_event` with its source item and confidence; low confidence goes to the review queue.
 - Backward moves happen only as user corrections; automatic updates never override a user-verified stage.
@@ -355,6 +357,7 @@ stateDiagram-v2
     }
     Offer --> Accepted: you accept
     Accepted --> Active: reopen
+    Accepted --> Rejected: offer withdrawn (you confirm)
     Active --> Withdrawn: you say no / pull out (incl. turning down an offer)
     Withdrawn --> Active: reopen
     Active --> OnHold: employer pauses

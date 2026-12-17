@@ -12,7 +12,7 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from difflib import SequenceMatcher
 from urllib.parse import quote
 
@@ -51,14 +51,31 @@ def name_key(name: str) -> str:
 
 
 def _at(day: date, today: date) -> str:
-    """Timestamp for an event on `day`: now if it's today, else noon UTC that day."""
+    """Timestamp for an event on `day`, a day on this computer's calendar. Its date part is always `day`.
+
+    Today: now in UTC, held inside `day` (near midnight, UTC is already or still on another date).
+    Any other day: noon.
+    """
     if day == today:
-        return utcnow()
+        return _within(utcnow(), day)
     return f"{day.isoformat()}T12:00:00.000Z"
+
+
+def _within(ts: str, day: date) -> str:
+    """ts, held inside day."""
+    return min(max(ts, f"{day.isoformat()}T00:00:00.000Z"), f"{day.isoformat()}T23:59:59.999Z")
 
 
 def _day(ts: str) -> date:
     return date.fromisoformat(ts[:10])
+
+
+def local_day(sent_at: str | None) -> date | None:
+    """The day on this computer's calendar of an email's sent_at, which is in UTC."""
+    try:
+        return datetime.fromisoformat(sent_at or "").astimezone().date()
+    except (ValueError, OverflowError, OSError):  # no date, or one the OS can't convert
+        return None
 
 
 # ---------------------------------------------------------------- companies and contacts
@@ -281,17 +298,22 @@ def move(
             # Replace the latest move: it was a mistake. The first event can be corrected too.
             conn.execute("UPDATE stage_event SET superseded = 1 WHERE id = ?", (events[-1]["id"],))
             remaining = events[:-1]
-            earliest = _day(remaining[-1]["occurred_at"]) if remaining else None
+            previous = remaining[-1] if remaining else None
         else:
             if not allow_any and not st.is_allowed(current, closed_from, to_stage):
                 raise InvalidMove(f"can't move from {current} to {to_stage}")
-            earliest = _day(events[-1]["occurred_at"])
+            previous = events[-1]
 
-        if earliest and day < earliest:
-            raise InvalidMove(f"the date can't be before the previous stage change ({earliest.isoformat()})")
+        occurred_at = _at(day, today)
+        if previous:
+            earliest = _day(previous["occurred_at"])
+            if day < earliest:
+                raise InvalidMove(f"the date can't be before the previous stage change ({earliest.isoformat()})")
+            # On the same day it still comes after that change (equal times are ordered by recorded_at).
+            occurred_at = max(occurred_at, previous["occurred_at"])
 
         event_id = _insert_event(
-            conn, app_id, current, to_stage, _at(day, today), source,
+            conn, app_id, current, to_stage, occurred_at, source,
             note=_clean_note(note), is_correction=correction, source_item_id=source_item_id,
             confidence=confidence, user_verified=user_verified,
         )  # fmt: skip
@@ -370,8 +392,10 @@ def run_ghost_timer(conn: sqlite3.Connection, today: date | None = None) -> int:
     moved = 0
     for r in rows:
         days = cfg.after_interview_days if r["current_stage"] in GHOST_AFTER_INTERVIEW else cfg.after_apply_days
-        last_at = max(r["last_event_at"], r["last_email_at"] or "")
-        due = _day(last_at) + timedelta(days=days)
+        last_day = _day(r["last_event_at"])
+        if email_day := local_day(r["last_email_at"]):
+            last_day = max(last_day, email_day)
+        due = last_day + timedelta(days=days)
         if due <= today:
             with tx(conn):
                 _insert_event(
@@ -437,7 +461,7 @@ def _summary(row: sqlite3.Row) -> dict:
 
 
 def list_applications(conn: sqlite3.Connection) -> list[dict]:
-    rows = conn.execute(_LIST_SQL + " ORDER BY last_activity_at DESC, a.id DESC").fetchall()
+    rows = conn.execute(_LIST_SQL + " ORDER BY last_activity_at DESC, a.updated_at DESC, a.id DESC").fetchall()
     return [_summary(r) for r in rows]
 
 
@@ -476,7 +500,15 @@ def get_application(conn: sqlite3.Connection, app_id: str) -> dict:
         }
         for m in emails
     ]  # fmt: skip
-    timeline.sort(key=lambda t: t["occurred_at"], reverse=True)
+    recorded = {e["id"]: e["recorded_at"] for e in events} | {n["id"]: n["created_at"] for n in notes}
+
+    def newest(t: dict) -> tuple[str, str, str]:
+        at = t["occurred_at"]
+        if t["kind"] == "email" and (sent_on := local_day(at)):
+            at = _within(at, sent_on)  # in UTC, so put it on its local day like stages and notes
+        return at, recorded.get(t["id"], ""), t["id"]  # equal times: the one recorded last is newer
+
+    timeline.sort(key=newest, reverse=True)
     return {
         **_summary(row),
         "fields": {
@@ -741,7 +773,7 @@ def merge_applications(
             if keep["company_id"] is None and o["company_id"] is not None and "company_id" not in updates:
                 updates.update(company_id=o["company_id"], client_disclosed=1)
         notes = [n for n in [keep["notes"], *(o["notes"] for o in others)] if n and n.strip()]
-        if len(notes) > 1:
+        if notes:
             updates["notes"] = "\n\n".join(dict.fromkeys(notes))
         applied = [d for d in [keep["applied_on"], *(o["applied_on"] for o in others)] if d]
         if applied and min(applied) != keep["applied_on"]:
@@ -769,6 +801,7 @@ def merge_applications(
             cols = ", ".join(f"{k} = ?" for k in updates)
             conn.execute(f"UPDATE application SET {cols} WHERE id = ?",  # noqa: S608 - fixed column names
                          (*updates.values(), keep_id))  # fmt: skip
+        _fold_company(conn, keep["company_id"], kept_company, now)  # renamed: its old name is a spelling too
         hidden = _rebuild_history(conn, keep_id)
     run_ghost_timer(conn)
     return {"hidden_events": hidden}

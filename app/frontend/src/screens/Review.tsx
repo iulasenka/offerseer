@@ -12,6 +12,7 @@ import {
   type ReviewSummary,
 } from "../lib/core";
 import { openExternal } from "../lib/external";
+import { localDay, todayIso } from "../lib/pipeline";
 import { when } from "../lib/time";
 
 const LABELS = Object.keys(LABEL_TEXT) as EmailLabel[];
@@ -185,7 +186,10 @@ function ReviewForm({ id, onDone, onSkip }: { id: string; onDone: (s?: Awaited<R
         setAppId(first);
         setCompany(x.company ?? "");
         setRole(x.role_title ?? "");
-        setOn((x.sent_at ?? "").slice(0, 10));
+        // The same day the core would pick: the local day it was sent, and never after today.
+        const sentOn = localDay(x.sent_at);
+        const today = todayIso();
+        setOn(sentOn > today ? today : sentOn);
         const cand = x.candidates.find((c) => c.id === first);
         const proposed = x.proposed_stage ?? "";
         if (first === NEW) setStage(proposed || DEFAULT_NEW_STAGE[l] || "Applied");
@@ -338,7 +342,7 @@ function ReviewForm({ id, onDone, onSkip }: { id: string; onDone: (s?: Awaited<R
             </label>
             <label>
               Date
-              <input type="date" value={on} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setOn(e.target.value)} />
+              <input type="date" value={on} max={todayIso()} onChange={(e) => setOn(e.target.value)} />
             </label>
           </>
         )}

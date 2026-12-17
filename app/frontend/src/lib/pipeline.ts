@@ -59,6 +59,13 @@ export function isoDaysAgo(today: Date, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** YYYY-MM-DD here, for a moment stored in UTC (an email's sent_at). "" when there isn't one. */
+export function localDay(value: string | null): string {
+  if (!value) return "";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "" : todayIso(d);
+}
+
 export function todayIso(today: Date = new Date()): string {
   return isoDaysAgo(today, 0);
 }
