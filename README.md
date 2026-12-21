@@ -3,8 +3,9 @@
 A private, local-first desktop app for your job search. It tracks applications, conversion rates,
 feedback and interviews across job boards, and helps you find the skills and experience to work on.
 
-Your data stays on your device and in your own OneDrive. Computation runs locally; cloud AI is only
-used when you ask for it, item by item.
+Your data stays on your device. Encrypted backup and sync between your devices through your own Google
+Drive are planned (Stages 5 and 7). Computation runs locally; cloud AI, also planned, will only be used
+when you ask for it, item by item.
 
 - Design: [docs/DESIGN.md](docs/DESIGN.md) · Mockups: [docs/mockups](docs/mockups)
 - Build plan and progress: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)

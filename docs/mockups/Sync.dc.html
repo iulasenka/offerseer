@@ -41,7 +41,7 @@ a{color:#2457C5}a:hover{color:#1A3F94}
 <a href="Privacy.dc.html">Privacy &amp; AI</a>
 <div style="margin-top: auto; background: #1E2330; border-radius: 10px; padding: 14px; font-size: 12px; color: #C9CDD8; line-height: 1.5">
 <div style="color: #fff; font-weight: 600; font-size: 13px">Workstation</div>
-<sc-if value="{{ normal }}" hint-placeholder-val="{{ true }}"><div>Active device · synced 2 min ago</div></sc-if><sc-if value="{{ broken }}" hint-placeholder-val="{{ false }}"><div style="color: #F3B98C">Gmail and OneDrive disconnected</div></sc-if>
+<sc-if value="{{ normal }}" hint-placeholder-val="{{ true }}"><div>Active device · synced 2 min ago</div></sc-if><sc-if value="{{ broken }}" hint-placeholder-val="{{ false }}"><div style="color: #F3B98C">Gmail and Drive disconnected</div></sc-if>
 <div>Local AI: 2 jobs running</div>
 </div>
 </nav>
@@ -49,7 +49,7 @@ a{color:#2457C5}a:hover{color:#1A3F94}
 <div style="max-width: 1180px; display: flex; flex-direction: column; gap: 20px">
 <sc-if value="{{ broken }}" hint-placeholder-val="{{ false }}">
 <div role="alert" style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; background: #FBF1E8; border: 1px solid #F0CDB0; border-radius: 10px; padding: 12px 16px; font-size: 14px; line-height: 1.5">
-<span><strong>2 connections need attention.</strong> Gmail stopped syncing 2 days ago, and the Microsoft sign-in expired, so device switching and backups are paused. <span style="color: #5A6172">This banner shows on every screen until it's fixed.</span></span>
+<span><strong>2 connections need attention.</strong> Gmail stopped syncing 2 days ago, and the Google Drive sign-in expired, so device switching and backups are paused. <span style="color: #5A6172">This banner shows on every screen until it's fixed.</span></span>
 <button class="btn" type="button" onClick="{{ openGmail }}">Fix now</button>
 </div>
 </sc-if>
@@ -71,10 +71,11 @@ a{color:#2457C5}a:hover{color:#1A3F94}
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border: 1px solid #E2E5EC; border-radius: 10px; padding: 14px 16px">
 <div style="flex: 1 1 420px; font-size: 14px; line-height: 1.55">
-<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><strong style="font-size: 15px">Microsoft: OneDrive &amp; OneNote</strong><span style="background: #E1F1E7; color: #17603A; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 600">Connected</span></div>
-<div style="color: #5A6172">your.name@outlook.com · folder JobSearch · notebook "Job search 2026" · last checked 10:40</div>
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><strong style="font-size: 15px">Google Drive</strong><span style="background: #E1F1E7; color: #17603A; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 600">Connected</span></div>
+<div style="color: #5A6172">your.name@gmail.com · folder JobSearch and its subfolders · 48 files · last checked 10:40</div>
+<div style="color: #5A6172">Can read your Drive, but uses only the folders you pick. Writes only its own OfferSeer folder.</div>
 </div>
-<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button">Choose folders</button><button class="btn" type="button">Disconnect</button></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button">Synced files</button><button class="btn" type="button">Choose folders</button><button class="btn" type="button">Disconnect</button></div>
 </div>
 </sc-if>
 <sc-if value="{{ broken }}" hint-placeholder-val="{{ false }}">
@@ -87,10 +88,10 @@ a{color:#2457C5}a:hover{color:#1A3F94}
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border: 1px solid #F0CDB0; border-radius: 10px; padding: 14px 16px">
 <div style="flex: 1 1 420px; font-size: 14px; line-height: 1.55">
-<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><strong style="font-size: 15px">Microsoft: OneDrive &amp; OneNote</strong><span style="background: #FBE9DC; color: #8A3E07; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 600">Sign-in expired</span></div>
-<div style="color: #5A6172">your.name@outlook.com · since 3 Dec · affects OneDrive files, OneNote, device switching and backups</div>
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><strong style="font-size: 15px">Google Drive</strong><span style="background: #FBE9DC; color: #8A3E07; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 600">Sign-in expired</span></div>
+<div style="color: #5A6172">your.name@gmail.com · since 3 Dec · affects Drive files, device switching and backups</div>
 </div>
-<button class="btn p" type="button" onClick="{{ openMs }}">Sign in again</button>
+<button class="btn p" type="button" onClick="{{ openDrive }}">Sign in again</button>
 </div>
 </sc-if>
 </section>
@@ -109,7 +110,7 @@ a{color:#2457C5}a:hover{color:#1A3F94}
 <h2 id="pz" style="margin: 0 0 8px; font-size: 16px">Paused until you reconnect</h2>
 <ul style="margin: 0; padding-left: 18px">
 <li>New emails (they'll all be imported afterwards)</li>
-<li>New OneDrive recordings and OneNote pages</li>
+<li>New and changed files in Google Drive</li>
 <li>Switching to the Surface: it will open read-only, because it can't get this computer's latest data</li>
 <li>Encrypted backups (last one 3 Dec)</li>
 </ul>
@@ -129,10 +130,10 @@ a{color:#2457C5}a:hover{color:#1A3F94}
 <section class="card" aria-labelledby="bk" style="font-size: 14px; line-height: 1.6">
 <h2 id="bk" style="margin: 0 0 8px; font-size: 16px">Backups</h2>
 <sc-if value="{{ normal }}" hint-placeholder-val="{{ true }}">
-<div>Encrypted backup to your OneDrive: last night at 02:00</div>
+<div>Encrypted backup to OfferSeer/backups in your Google Drive: yesterday at 21:14, when you closed the app</div>
 </sc-if>
 <sc-if value="{{ broken }}" hint-placeholder-val="{{ false }}">
-<div style="color: #8A3E07; font-weight: 600">Paused until you sign in to Microsoft again · last backup 3 Dec</div>
+<div style="color: #8A3E07; font-weight: 600">Paused until you sign in to Google Drive again · last backup 3 Dec</div>
 </sc-if>
 <div style="color: #5A6172">7 kept · 2.1 GB · only ciphertext leaves this computer</div>
 <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px"><button class="btn" type="button">Back up now</button><button class="btn" type="button">Restore…</button></div>
@@ -157,9 +158,9 @@ a{color:#2457C5}a:hover{color:#1A3F94}
 <dc-import name="ReconnectGmailDialog" on-close="{{ closeAll }}" hint-size="600px,600px"></dc-import>
 </div>
 </sc-if>
-<sc-if value="{{ showMs }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ showDrive }}" hint-placeholder-val="{{ false }}">
 <div style="position: fixed; inset: 0; background: rgba(20,23,31,0.45); display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow: auto; box-sizing: border-box; z-index: 10">
-<dc-import name="ReconnectMicrosoftDialog" on-close="{{ closeAll }}" hint-size="600px,620px"></dc-import>
+<dc-import name="ReconnectDriveDialog" on-close="{{ closeAll }}" hint-size="600px,620px"></dc-import>
 </div>
 </sc-if>
 
@@ -174,20 +175,20 @@ const open = (this.state && this.state.open) || null;
 const base = [
 { when: 'Today, 08:55', what: 'Devices', detail: 'Workstation took over from the Surface (Surface closed the app at 21:14 yesterday)' },
 { when: '2 Oct, 19:03', what: 'Devices', detail: 'Surface Pro 7 connected with a one-time code' },
-{ when: '1 Sep, 09:12', what: 'Gmail, Microsoft', detail: 'Connected during setup' }
+{ when: '1 Sep, 09:12', what: 'Gmail, Google Drive', detail: 'Connected during setup' }
 ];
 const failures = [
 { when: '12 Dec, 08:14', what: 'Gmail', detail: 'Google rejected the app password. Retried 3 times, then stopped to avoid locking the account.' },
-{ when: '3 Dec, 21:40', what: 'Microsoft', detail: 'Microsoft asked for a new sign-in. Reminder shown on 3, 6 and 10 Dec.' }
+{ when: '3 Dec, 21:40', what: 'Google Drive', detail: 'Google stopped accepting the sign-in. Reminder shown on 3, 6 and 10 Dec.' }
 ];
 return {
 broken: broken,
 normal: !broken,
 history: broken ? failures.concat(base) : base,
 showGmail: open === 'gmail',
-showMs: open === 'ms',
+showDrive: open === 'drive',
 openGmail: () => this.setState({ open: 'gmail' }),
-openMs: () => this.setState({ open: 'ms' }),
+openDrive: () => this.setState({ open: 'drive' }),
 closeAll: () => this.setState({ open: null })
 };
 }

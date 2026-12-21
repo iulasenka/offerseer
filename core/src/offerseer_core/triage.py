@@ -92,6 +92,8 @@ def target_stage(label: str, current: str, closed_from: str | None) -> tuple[str
     if label == "rejection":
         if current == "Accepted":
             return "Rejected", "it's a rejection of an application you accepted (offer withdrawn?)"
+        if current == "Offer" or (current in st.PAUSED and closed_from == "Offer"):
+            return "Rejected", "it reads as a rejection, but you have an offer (withdrawn, or just about its terms?)"
         if current == "Rejected" or (current in st.CLOSED):
             return None, None
         if st.is_allowed(current, closed_from, "Rejected"):
@@ -197,6 +199,12 @@ def plan_for(conn: sqlite3.Connection, c: Classification, thread_id: str | None,
     stage, needs_you = target_stage(c.label, app["current_stage"], app["closed_from_stage"])
     if needs_you:
         return Plan("review", needs_you, application_id=app_id, candidates=ids, proposed_stage=stage)
+    if c.mixed_offer:
+        why = f"it has both an offer and a refusal; {c.reason}"
+        return Plan("review", why, application_id=app_id, candidates=ids, proposed_stage=stage)
+    if c.label == "rejection" and c.terms_refusal:
+        why = f"the refusal may be about terms (salary, dates), not about you; {c.reason}"
+        return Plan("review", why, application_id=app_id, candidates=ids, proposed_stage=stage)
     if unsure_why:
         return Plan("review", unsure_why, application_id=app_id, candidates=ids, proposed_stage=stage)
     return Plan("auto", f"{c.reason}; matched by {how}", application_id=app_id, candidates=ids, proposed_stage=stage)
@@ -357,6 +365,8 @@ class Triage:
         if learned:
             learned.company, learned.role_title, learned.ats = rules.company, rules.role_title, rules.ats
             learned.job_board = rules.job_board
+            learned.offer_wording, learned.refusal_wording = rules.offer_wording, rules.refusal_wording
+            learned.terms_refusal = rules.terms_refusal
             return learned
         if rules.confidence >= AUTO_THRESHOLD:
             return rules
@@ -372,6 +382,7 @@ class Triage:
         out.company = out.company or rules.company
         out.role_title = out.role_title or rules.role_title
         out.ats, out.job_board = rules.ats, rules.job_board
+        out.offer_wording, out.refusal_wording = rules.offer_wording, rules.refusal_wording
         if out.label != rules.label and rules.confidence >= 0.5:
             # They disagree: ask you, showing both opinions.
             best = out if out.confidence > rules.confidence else rules

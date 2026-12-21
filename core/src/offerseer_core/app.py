@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from . import __version__, keystore
+from .api_analytics import router as analytics_router
 from .api_applications import router as applications_router
 from .api_gmail import router as gmail_router
 from .api_review import router as review_router
@@ -95,6 +96,7 @@ def create_app(
             return JSONResponse({"detail": "missing or invalid token"}, status_code=401)
         return await call_next(request)
 
+    app.include_router(analytics_router)
     app.include_router(applications_router)
     app.include_router(gmail_router)
     app.include_router(review_router)

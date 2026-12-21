@@ -1,6 +1,6 @@
 # OfferSeer — Requirements & Solution Design
 
-Status: draft v0.1 (2026-12-14)
+Status: draft v0.1 (2026-12-14; updated 2026-12-17: Google Drive replaces OneDrive and OneNote)
 
 ## 1. Goal
 
@@ -16,12 +16,12 @@ coaching plan.
 | Topic | Decision |
 |---|---|
 | Mail | Gmail |
-| Files | Personal OneDrive (Microsoft account) |
+| Files | Personal Google Drive, so the app relies on one ecosystem at this stage |
 | Form factor | Desktop app |
 | AI privacy | Local by default; cloud LLM only on explicit per-request opt-in, with redaction preview |
-| Artifacts | Video/audio recordings, Teams/Zoom transcripts, notes (OneNote/Word/Markdown), tailored resumes & cover letters, referral info, company/market insights |
-| Job descriptions | Pasted URL/text (snapshotted), PDFs in a watched OneDrive folder, extracted from emails |
-| Storage | Local disk; encrypted backup snapshots to OneDrive |
+| Artifacts | Video/audio recordings, Teams/Zoom transcripts, notes (Google Docs/Word/Markdown), tailored resumes & cover letters, referral info, company/market insights |
+| Job descriptions | Pasted URL/text (snapshotted), PDFs in a watched Google Drive folder, extracted from emails |
+| Storage | Local disk; encrypted backup snapshots to Google Drive |
 | Uploads | Files can be uploaded into the app and later retrieved and reused (e.g. a resume or cover letter as the base for a new application) |
 | Scale | Current search, < 200 applications |
 | Referrals | Referral source per application; company/market insights notes |
@@ -32,9 +32,9 @@ coaching plan.
 
 **FR-1 Ingestion**
 - FR-1.1 Incrementally sync job-related Gmail messages (confirmations, rejections, scheduling, recruiter conversations, feedback).
-- FR-1.2 Incrementally sync a user-chosen OneDrive folder tree (recordings, transcripts, notes, resumes, JD PDFs) and OneNote notebooks/sections.
+- FR-1.2 Incrementally sync a user-chosen Google Drive folder tree (recordings, transcripts, notes, resumes, JD PDFs, including Google Docs, Sheets and Slides).
 - FR-1.3 Manual entry: paste JD URL/text, add application, add referral, add insight note.
-- FR-1.4 Every ingested item keeps a link to its source (Gmail message id, OneDrive item id) and a local copy/snapshot.
+- FR-1.4 Every ingested item keeps a link to its source (Gmail message id, Drive file id). Emails are copied on import. Drive files are only indexed until they're opened, processed or linked to an application, which saves a local snapshot.
 
 **FR-2 Application tracking**
 - FR-2.1 Auto-create/link applications from emails (company, role, requisition id, ATS).
@@ -42,7 +42,7 @@ coaching plan.
 - FR-2.3 Attributes: source channel (cold apply, referral, recruiter inbound, network), recruiter (contact, in-house or agency, whether the client is disclosed), referrer, job board, resume/cover-letter version used, seniority, location/remote, salary range.
 - FR-2.4 Review queue for low-confidence auto-classifications; every auto decision is user-correctable and corrections are remembered.
 - FR-2.5 The application view is the hub for one job: its timeline, the documents sent (tailored resume, cover letter), its interviews (each linking to its interview review, with weak answers flagged), and the skill gaps for this job (JD must-haves not shown, weak interview answers, feedback), each linking to the gap and its coaching plan.
-- FR-2.6 Two dedicated views, always in the sidebar on every device: **Connections** (Gmail and Microsoft
+- FR-2.6 Two dedicated views, always in the sidebar on every device: **Connections** (Gmail and Google Drive
   sources with status and actions, import rules, devices, backups, connection history; the same view shows
   the broken state with reconnect actions) and **Privacy & AI** (where data goes, local AI status, cloud AI
   settings and the traceable cloud AI log, export / delete your data).
@@ -57,7 +57,7 @@ coaching plan.
 
 **FR-3 Artifact processing**
 - FR-3.1 Transcribe audio/video locally with speaker diarization; import existing VTT/DOCX transcripts directly.
-- FR-3.2 Parse DOCX, PDF, Markdown, OneNote HTML into text.
+- FR-3.2 Parse DOCX, PDF, Markdown, exported Google Docs into text.
 - FR-3.3 Link artifacts to applications (by folder convention, filename, date proximity to interview events, or manually).
 
 **FR-4 Feedback**
@@ -82,26 +82,26 @@ coaching plan.
 
 **FR-8 Document library**
 - FR-8.1 Upload files (drag-and-drop or file picker): resumes, cover letters, portfolios, certificates, JD PDFs, notes. The original file is stored byte-for-byte.
-- FR-8.2 Browse, search (by name, tag, kind, and full text), preview, open in the default app, download / "save as", copy text to clipboard.
+- FR-8.2 Browse, search (by name, tag, kind, and full text; name only for Drive files not downloaded yet), preview, open in the default app, download / "save as", copy text to clipboard.
 - FR-8.3 Base + tailored model (no "v2, v3" numbering): the user keeps a few **base** resumes (e.g. "Product analytics", "BI & reporting"); every application gets its own **tailored copy**, derived from a base (or from another tailored copy). Edits to a base are tracked as revisions, but they are not the unit of analysis.
 - FR-8.4 Each application records exactly which tailored copy and cover letter were sent; one tailored copy belongs to one application.
 - FR-8.5 "Tailor for this job": pick a base (suggested by similarity to the job description), and the app makes a named copy and opens it in Word/LibreOffice, listing the JD must-haves the resume doesn't yet show. Saving links the copy to the application automatically; no "new version?" prompt.
 - FR-8.6 Tailoring analysis: for each copy, % changed vs its base, bullets added/reworded/removed, and JD coverage before → after tailoring.
 - FR-8.6a Performance: outcomes by base resume, by tailoring depth / JD coverage, and **per bullet**: resumes are split into bullets, similar wording is matched across copies, and each bullet shows how many copies used it and their reply rate. Suggestions: "add to base" for bullets that recur in tailored copies and do well; "consider removing" for weak ones. Shown with sample sizes and a confounding caveat (bullets are often added for jobs that fit better).
-- FR-8.7 Files that arrive via OneDrive sync or email attachments show up in the same library (with their source noted); identical files are de-duplicated by content hash.
+- FR-8.7 Files that arrive via Google Drive sync or email attachments show up in the same library (with their source noted); identical files are de-duplicated by content hash (Drive reports none for Google Docs, Sheets and Slides, so those are tracked by file id).
 - FR-8.8 (later) Templates with placeholders ({{company}}, {{role}}, {{hiring_manager}}) for cover letters, and an optional draft tailored to a JD by the local LLM (or by the cloud model only on opt-in).
 
 ### 2.3 Non-functional requirements
 
-- **NFR-1 Privacy:** no telemetry; no third-party storage; raw data never leaves the machine except (a) encrypted backup to the user's own OneDrive and (b) explicit, previewed, redacted cloud-LLM requests. All cloud calls are logged locally.
-- **NFR-2 Least privilege:** read-only scopes for mail and files; write access only to the OneDrive app folder for backups.
+- **NFR-1 Privacy:** no telemetry; no third-party storage; raw data never leaves the machine except (a) encrypted backup and device sync through the user's own Google Drive and (b) explicit, previewed, redacted cloud-LLM requests. All cloud calls are logged locally.
+- **NFR-2 Least privilege:** mail is read-only by use. Drive uses `drive.readonly` and `drive.file` only. The first can read the whole Drive, so the app itself keeps to the picked folders. The second can write only files the app created or was explicitly given.
 - **NFR-3 Local compute:** transcription, embeddings, classification, extraction run on local GPU/CPU.
 - **NFR-4 Correctability & traceability:** every derived fact links to its source; user edits override automation.
 - **NFR-5 Incremental & idempotent sync:** re-running sync never duplicates; processing is resumable.
 - **NFR-6 Security at rest:** secrets in OS keyring; optional DB encryption; backups encrypted client-side.
 - **NFR-7 Portability:** export everything to CSV/JSON/Markdown; delete-all in one action.
 - **NFR-8 Cross-platform:** runs on Linux and Windows 10/11 from the same codebase.
-- **NFR-9 Multi-device:** two devices share one dataset via the user's OneDrive, end-to-end encrypted.
+- **NFR-9 Multi-device:** two devices share one dataset via the user's Google Drive, end-to-end encrypted.
   Devices are used one at a time (never simultaneously); switching devices picks up the latest state
   automatically, and no edit is silently lost.
 - **NFR-10 Runs on modest hardware:** the "light" profile (Surface Pro 7) uses < ~500 MB RAM for the
@@ -120,7 +120,7 @@ Auto-applying, scraping job boards in bulk, LinkedIn message ingestion (only ema
 │            │  HTTP on 127.0.0.1:<random port> + per-launch token         │
 │  ┌─────────▼─────────────────── Python core (sidecar) ────────────────┐  │
 │  │ API layer (FastAPI)                                                │  │
-│  │ ├─ Connectors:  Gmail (IMAP)  · OneDrive/OneNote (MS Graph)        │  │
+│  │ ├─ Connectors:  Gmail (IMAP)  · Google Drive (REST v3, OAuth)      │  │
 │  │ ├─ Job queue (persistent, resumable; SQLite-backed)                │  │
 │  │ ├─ Pipeline:  parse → classify → extract → resolve → enrich        │  │
 │  │ ├─ ML runtime: faster-whisper · pyannote · Ollama (LLM, embeddings)│  │
@@ -134,10 +134,10 @@ Auto-applying, scraping job boards in bulk, LinkedIn message ingestion (only ema
     blobs/            content-addressed raw files (emails .eml, media, docs, JD snapshots, uploads)
     derived/          transcripts, extracted text, previews
   ~/OfferSeer/Working/  editable working copies opened in external apps (cleaned up after re-import)
-             │  encrypted DB snapshot + blobs (hand-off)    │ encrypted snapshots (nightly)
+             │  encrypted DB snapshot + blobs (hand-off)    │ encrypted backups (on demand, on close)
              ▼                                               ▼
-  OneDrive /Apps/OfferSeer/sync/                OneDrive /Apps/OfferSeer/backups/
-             ▲          (ciphertext only — Microsoft never sees plaintext)
+  My Drive/OfferSeer/sync/                      My Drive/OfferSeer/backups/
+             ▲          (ciphertext only — Google never sees plaintext)
              │
   Surface Pro 7 (Windows): same app, "light" profile, without the ML runtime
 ```
@@ -156,7 +156,7 @@ See §3.8.
   search, sqlite-vec for semantic search over transcripts/feedback.
 - **DB not in a sync folder:** SQLite inside a live-synced folder risks corruption. Each device keeps
   its own local SQLite; the active device hands its state over as an encrypted snapshot through the
-  OneDrive app folder (§3.8).
+  app's folder in Google Drive (§3.8).
 - **Wails over Electron:** it uses the system webview (WebView2, preinstalled on Windows 10/11) and
   takes a fraction of Electron's memory, which matters on an 8 GB Surface. The shell is Go rather than Rust
   (Tauri): similar footprint, and the Windows build needs no C compiler.
@@ -164,10 +164,10 @@ See §3.8.
 ### 3.2 Connectors
 
 **Gmail — IMAP with App Password (recommended) vs Gmail API**
-- Gmail API with an unverified personal OAuth app in "Testing" mode issues refresh tokens that
-  **expire every 7 days**, forcing weekly re-login; publishing requires Google's restricted-scope
-  security review. IMAP with an App Password (requires 2-Step Verification) avoids this and is
-  read-only by how we use it.
+- IMAP with an App Password (requires 2-Step Verification) needs no Google Cloud project and is
+  read-only by how we use it. The Gmail API would need OAuth with a restricted scope. An app in
+  "Testing" gets refresh tokens that expire every 7 days; a Personal mode project (see Google Drive
+  below) avoids that, so OAuth is a workable fallback, though a password change revokes its tokens.
 - Gmail IMAP extensions give what we need: `X-GM-RAW` (Gmail search syntax server-side, so we only
   download job-related mail), `X-GM-THRID` (thread ids), `X-GM-LABELS`, `X-GM-MSGID` (stable ids).
 - Filter: a configurable Gmail query, seeded with ATS sender domains (greenhouse, lever, workday,
@@ -175,14 +175,25 @@ See §3.8.
   and an optional user label (e.g. `JobSearch`). Only matching messages are downloaded.
 - Incremental sync by UID/`X-GM-MSGID` high-water mark.
 
-**OneDrive & OneNote — Microsoft Graph**
-- Free Azure app registration (public client, "personal Microsoft accounts"), MSAL device/auth-code
-  flow with PKCE. Scopes: `Files.Read`, `Notes.Read`, `Files.ReadWrite.AppFolder` (backups only),
-  `offline_access`.
-- Delta queries (`/drive/items/{folder}/delta`) on the chosen root (default `/JobSearch`).
+**Google Drive — Drive API v3**
+- **Sign-in:** OAuth for a desktop app (system browser, PKCE, redirect to 127.0.0.1). App passwords don't
+  work for Drive. The client belongs to the user's own Google Cloud project in **Personal mode**: no
+  verification and no 7-day expiry, but only the Google account that created it can sign in, and the mode
+  can't be changed later. Both devices use the same client, so both can write the app's files.
+- **Scopes:**
+  - `drive.readonly` (restricted) to follow folders. It can read the whole Drive; the app stores nothing
+    from outside the picked folders.
+  - `drive.file` for backups and device sync. It can't replace `drive.readonly`: picking a folder with it
+    isn't reported to give access to the files inside.
+- **Sync:** the picked folders and their subfolders are listed once, then followed through the changes API.
+  That feed covers the whole Drive, so changes outside those folders are discarded. Files are tracked by id,
+  because names aren't unique. The app's own `OfferSeer` folder is never indexed.
+- **Google Docs, Sheets and Slides:** exported when opened or processed. Exports are limited to 10 MB;
+  larger ones open in the browser.
 - Suggested (optional) folder convention that boosts auto-linking:
   `JobSearch/<Company>/<Role>/{recordings,notes,resume,jd}/`.
-- OneNote pages fetched as HTML via `/me/onenote/pages`, converted to text.
+- **Notes:** kept as Google Docs or files in a picked folder. OneNote import isn't planned at this stage,
+  and the Google Keep API is meant for enterprise administrators.
 
 **Manual capture**
 - Paste URL → fetch once with a plain HTTP client, extract main text (trafilatura), store HTML + text
@@ -190,15 +201,15 @@ See §3.8.
 
 **Connection health & reconnecting**
 - Credentials are per device (each device's keychain); the Surface has its own Gmail app password
-  ("OfferSeer – Surface") and its own Microsoft sign-in.
+  ("OfferSeer – Surface") and its own Google Drive sign-in, through the same OAuth client.
 - Gmail: an authentication failure (password changed, app password deleted, 2-Step Verification
   turned off) stops retries after 3 attempts to avoid locking the account, marks Gmail "Needs
   reconnecting", and keeps the last-seen message id. Reconnecting = paste a new app password for the
   same address; sync resumes from that message id, with no duplicates.
-- Microsoft: an expired or revoked refresh token marks OneDrive + OneNote "Sign-in expired".
-  Reconnecting opens the system browser for Microsoft sign-in (MSAL, auth code + PKCE); the app checks
-  that the account is the same one that holds the sync folder and backups, and stops to ask if not.
-  While disconnected, device hand-off and backups are paused; the other device opens read-only.
+- Google Drive: a revoked or expired refresh token (access removed, or unused for six months) marks Drive
+  "Sign-in expired". Gmail keeps working, as the two connections are independent. Reconnecting opens the
+  system browser; a different Google account from the one holding the sync folder and backups is refused.
+  While disconnected, folder sync, device hand-off and backups are paused; the other device opens read-only.
 - A banner on every screen and a badge on the Connections view show broken connections; the connection
   history records each failure, retry and reminder.
 
@@ -222,8 +233,8 @@ See §3.8.
 - **Linking:** when an application is created (manually or from an email), the app suggests the
   base that best matches the job description; email attachments sent from your own address are
   matched by hash, which links them automatically.
-- **Optional write-back:** copying uploads into the OneDrive `JobSearch` folder would need the broader
-  `Files.ReadWrite` scope, so it is **off by default**; the encrypted backup already protects uploads.
+- **Optional write-back:** copying uploads into your own `JobSearch` folder in Drive would need more access
+  than the app asks for, so it is **not planned**; the encrypted backup already protects uploads.
 
 ### 3.3 Processing pipeline
 
@@ -233,7 +244,7 @@ rule-based classification, and statistics run locally; transcription, LLM, and e
 are queued for the compute device and their results arrive through sync.
 
 1. **Parse** — `.eml` → headers/body (HTML→text, quoted-reply stripping); DOCX (python-docx), PDF
-   (PyMuPDF), VTT, MD, OneNote HTML.
+   (PyMuPDF), VTT, MD, exported Google Docs.
 2. **Transcribe** (media only) — faster-whisper `large-v3-turbo`, int8/float16 on the 3080
    (~10–20× realtime); pyannote diarization (model downloaded once, runs offline); label speakers
    as *Me* / *Interviewer N* via a short enrollment sample of your voice.
@@ -256,7 +267,7 @@ are queued for the compute device and their results arrive through sync.
 
 All primary keys are ULIDs (globally unique, time-sortable) rather than auto-increment integers, so
 rows created on different devices never collide. Items from external sources get deterministic ids
-(e.g. derived from the Gmail message id or OneDrive item id), so both devices ingesting the same
+(e.g. derived from the Gmail message id or Drive file id), so both devices ingesting the same
 email produce the same row.
 
 ```
@@ -267,7 +278,7 @@ application(id, company_id, role_title, seniority, location, req_id, ats,
             job_board, jd_artifact_id, salary_min, salary_max, current_stage, created_at)
 stage_event(id, application_id, stage, occurred_at, source_item_id, confidence, user_verified)
             -- application also stores closed_from_stage, e.g. Withdrawn from Offer = offer turned down
-source_item(id, kind[email|file|onenote|manual|upload], external_id, blob_hash, fetched_at, meta_json)
+source_item(id, kind[email|file|manual|upload], external_id, blob_hash, fetched_at, meta_json)
 document(id, kind[resume|cover_letter|portfolio|certificate|jd|note|other], title, tags[], archived)
 document_version(id, document_id, role[base_revision|tailored|upload], derived_from_version_id?,
                  application_id?, source_item_id, blob_hash, filename, mime, size, text_path,
@@ -331,6 +342,9 @@ Rules:
   queue; the full history is kept and analytics still count the earlier outcome as an event.
 - **Withdrawn offer:** Accepted can become Rejected. An email never does this by itself: it's
   confirmed in the review queue.
+- **Offers with bad news:** once there's an offer (Offer, or paused from it), an email never makes the application
+  Rejected by itself: refusal wording there is as likely to be about terms. At any stage, an email with both an offer
+  and a refusal, or a refusal that's only about terms (salary, bonus, start date), is confirmed in the review queue.
 - Automatic moves only go forward and may skip stages (the furthest evidenced stage wins); every move
   is a `stage_event` with its source item and confidence; low confidence goes to the review queue.
 - Backward moves happen only as user corrections; automatic updates never override a user-verified stage.
@@ -438,12 +452,14 @@ and its result.
 ### 3.7 Privacy & security
 
 - Core listens on 127.0.0.1 only; random port and bearer token per launch.
-- Secrets (Gmail app password, MSAL token cache key, backup key) in the OS keyring (Secret Service).
+- Secrets (Gmail app password, Drive client secret and refresh token, backup key) in the OS keyring (Secret Service).
 - Data dir mode 0700; optional SQLCipher DB encryption (recommended if disk isn't full-disk encrypted).
 - Uploaded files live in `blobs/` and are included in the encrypted backups. Working copies opened in
   external editors are necessarily plaintext; they are kept in one folder and cleaned up after re-import.
-- Backups: `age`-encrypted tarball of DB + blobs → OneDrive app folder; key stays local
-  (+ printable recovery phrase).
+- Backups: `age`-encrypted tarball of DB + blobs → `OfferSeer/backups/` in My Drive; key stays local
+  (+ printable recovery phrase). The folder is visible, unlike Drive's hidden app data folder, so the user
+  can check it. Made on demand, and on close once Stage 12 is built. Old snapshots are pruned, because
+  Drive shares its storage quota with Gmail. An empty data folder never replaces or prunes existing backups.
 - No analytics/telemetry; dependency models downloaded once, then offline.
 - One-click export (JSON/CSV/Markdown) and full wipe.
 - Note: recordings involve other people — keep processing local and respect consent rules
@@ -457,7 +473,7 @@ and its result.
 |---|---|---|
 | UI, tracking, review queue, manual entry | ✓ | ✓ |
 | Document library: upload, open, versions, edit round-trip | ✓ | ✓ |
-| Gmail / OneDrive sync, parsing, rule-based classification | ✓ | ✓ |
+| Gmail / Google Drive sync, parsing, rule-based classification | ✓ | ✓ |
 | Analytics & dashboards (pure statistics) | ✓ | ✓ |
 | Transcription, diarization | ✓ (GPU) | queued → compute device |
 | LLM classification/extraction, embeddings, gap scoring | ✓ (Ollama) | queued → compute device |
@@ -470,37 +486,40 @@ device has no compute device available for a while, it keeps working; queued ite
 A small CPU model (e.g. Whisper `base` int8) could optionally run on the Surface for short
 voice notes, but it is off by default because of speed and battery.
 
-**Sync design: single writer with hand-off (OneDrive as an encrypted relay)**
+**Sync design: single writer with hand-off (Google Drive as an encrypted relay)**
 
 The devices are never used at the same time, so only one device is the **active writer** at any
 moment. This avoids merging concurrent edits altogether.
 
-- **Lease:** a small encrypted `lease` file in `/Apps/OfferSeer/sync/` records the active device, the
+- **Lease:** a small encrypted `lease` file in `OfferSeer/sync/` in My Drive records the active device, the
   database generation number, and a heartbeat timestamp.
 - **On open:** the device checks the lease. If its local generation is behind, it downloads the
   latest encrypted database snapshot (it is small: tens of MB for < 200 applications, since large
   files live in blobs), then takes the lease.
 - **While working:** the active device uploads a fresh snapshot periodically (e.g. every 10 minutes
   of activity) and on idle, sleep, or close, bumping the generation number.
+- **Simultaneous take-over (open, see §5):** Drive allows several files with the same name, and its v3
+  upload reference documents no "write only if unchanged" option, so the lease alone can't rule out
+  two devices taking it at the same moment.
 - **On close:** final upload, lease released. Opening the app on the other device then picks up
   exactly where you left off.
 - **Stale lease** (e.g. the Surface went to sleep without closing the app): the lease expires after
   a heartbeat timeout. Taking over earlier is possible with an explicit "Take over from Surface"
   action, which first shows how old that device's last upload is.
-- **Offline open:** if OneDrive is unreachable, the device opens normally when it was the last
+- **Offline open:** if Google Drive is unreachable, the device opens normally when it was the last
   writer (its copy is current); otherwise it opens **read-only** with an "unsynced" banner, or
   you can choose to work anyway. If that creates two diverging copies, on reconnect the app keeps
   both and shows a side-by-side review to pick which wins (the other is kept as a backup). Because
   all ids are ULIDs and every row carries an `updated_at`, a field-level merge assistant can be
   added later if this turns out to happen in practice.
 - **Blobs** (uploads, recordings, JD snapshots) are encrypted individually and uploaded once by
-  content hash (`/sync/blobs/<hash>.age`). The Surface downloads blobs **lazily**: documents and
+  content hash (`OfferSeer/sync/blobs/<hash>.age`). The Surface downloads blobs **lazily**: documents and
   transcripts on demand, large recordings only if explicitly opened.
 
 **Background compute while the Surface is active.** The workstation's worker may be running while
 you use the Surface. To keep a single writer, the worker never touches the shared database:
 it reads queued jobs from the latest snapshot, writes its output (transcripts, extractions,
-embeddings) as encrypted, append-only **result bundles** to `/sync/results/`, and the active
+embeddings) as encrypted, append-only **result bundles** to `OfferSeer/sync/results/`, and the active
 device imports them, so results show up on the Surface within minutes. Imports are idempotent
 (keyed by job id), and automatic results never overwrite values you have verified or corrected.
 
@@ -512,8 +531,8 @@ Keys are stored in the OS keyring on each device (Windows Credential Manager / S
 - *Workstation as server, Surface as thin client over VPN (e.g. Tailscale):* simpler data model, but
   the Surface would be useless when the workstation is off or unreachable, and it adds a
   networking dependency. Rejected as the primary path; it could be added later for remote compute.
-- *Shared SQLite file in the OneDrive folder:* the OneDrive client can sync a half-written database
-  and corrupt it; there is also no official OneDrive client on Linux. Rejected.
+- *Shared SQLite file in a Google Drive folder:* a sync client can sync a half-written database
+  and corrupt it; Google Drive for desktop also has no Linux version. Rejected.
 - *Multi-writer change-log sync (field-level merge with logical clocks):* supports simultaneous use,
   but that isn't needed, and the merge logic would be the riskiest code in the app. Deferred; ULIDs
   and `updated_at` columns keep this path open.
@@ -534,13 +553,13 @@ Keys are stored in the OS keyring on each device (Windows Credential Manager / S
 | Core | Python 3.12, FastAPI, Pydantic, SQLAlchemy/SQLModel, Alembic |
 | Storage | SQLite + FTS5 + sqlite-vec; content-addressed blob store |
 | Mail | `imaplib`/`imapclient` with Gmail extensions |
-| OneDrive/OneNote | MSAL + Microsoft Graph REST |
+| Google Drive | OAuth 2.0 with PKCE + Drive API v3 (REST) |
 | Docs | python-docx, PyMuPDF, webvtt-py, trafilatura, markdownify; docxtpl (templates, later); watchdog (edit round-trip) |
 | Speech | faster-whisper (large-v3-turbo), pyannote.audio |
 | LLM / embeddings | Ollama: ~8B instruct model (JSON mode), local embedding model |
 | Stats | pandas/polars, scipy, lifelines (survival) |
 | Cloud (opt-in) | Claude API via gateway with redaction + consent |
-| Sync | Single-writer lease + encrypted SQLite snapshots (SQLite online backup API), `age` encryption, Graph delta queries on the OneDrive app folder |
+| Sync | Single-writer lease + encrypted SQLite snapshots (SQLite online backup API), `age` encryption, Drive API v3 on the app's `OfferSeer` folder |
 | Packaging | uv for Python; core split into `core` (light) and `worker` (ML extras); PyInstaller folder build shipped next to the Go shell; tarball on Linux, NSIS installer on Windows; CI builds both |
 
 ## 4. Delivery plan
@@ -550,17 +569,20 @@ Keys are stored in the OS keyring on each device (Windows Credential Manager / S
 | **M0 Skeleton** | Repo layout, Python core (core/worker split) + SQLite schema with ULIDs and `updated_at` + migrations, Go (Wails) shell, auth plumbing, keyring, device profile detection; CI builds for Linux and Windows | App launches on both devices, settings screen |
 | **M1 Mail → tracker** | Gmail IMAP sync, rules + LLM classification, application resolution, review queue, timeline | Applications list auto-built from inbox |
 | **M2 Metrics + library** | Funnel, timing, ghosting, segmentation with CIs, manual edits, referral/channel fields; document library basics: upload base resumes and tailored copies, browse/search, open, save as, link to applications | Performance dashboard; resumes and cover letters reusable |
-| **M2b Two-device sync** | Lease + encrypted snapshot hand-off via OneDrive, blob sync (lazy on the Surface), pairing, worker result bundles from workstation to Surface | Same data on Surface and workstation |
-| **M3 JDs & documents** | URL/text capture, OneDrive sync, doc parsing, tailor-for-this-job + edit round-trip, diffs, per-bullet performance, JD skill extraction, match score | JD-aware analytics |
+| **M2b Two-device sync** | Lease + encrypted snapshot hand-off via Google Drive, blob sync (lazy on the Surface), pairing, worker result bundles from workstation to Surface | Same data on Surface and workstation |
+| **M3 JDs & documents** | URL/text capture, Google Drive sync, doc parsing, tailor-for-this-job + edit round-trip, diffs, per-bullet performance, JD skill extraction, match score | JD-aware analytics |
 | **M4 Interviews** | Transcription + diarization, VTT import, Q&A segmentation, rubric scoring, feedback extraction | Interview review screen |
 | **M5 Gaps & coaching** | Profile/evidence, gap scoring, coaching plans, cloud opt-in gateway, insights notes | Ranked gap list + plan |
 | **M6 Hardening** | Encrypted backups, export/wipe, packaging, tests on real data | Daily-usable release |
+
+Milestones group the work by topic. The build order is in the [implementation plan](IMPLEMENTATION_PLAN.md):
+Google Drive sync (from M3) and encrypted backups (from M6) are Stage 5, ahead of M2's document library (Stage 6).
 
 M1 + M2 alone already beat job-board trackers (cross-board, from your inbox, with real metrics).
 
 ## 5. Open decisions / risks
 
-1. **Gmail access:** IMAP + App Password (recommended) vs Gmail API (weekly re-auth unless verified).
+1. **Gmail access:** IMAP + App Password (recommended) vs Gmail API (needs a Google Cloud project).
    Setup flow (mocked): enable 2-Step Verification → create an app password named "OfferSeer" → paste
    it with the Gmail address → "Connect and test" (mailbox opened read-only with IMAP EXAMINE, so nothing
    is marked read) → choose import rules with a live preview of matching emails. Google sign-in (OAuth)
@@ -580,3 +602,8 @@ M1 + M2 alone already beat job-board trackers (cross-board, from your inbox, wit
    opt-in is the escape hatch.
 9. **Windows packaging** of the Python sidecar (antivirus false positives on unsigned PyInstaller
    binaries) — test early in M0; consider code signing.
+10. **Drive access is broad:** `drive.readonly` can read the whole Drive. Keeping to the picked folders is
+    enforced only by the app, so it needs tests.
+11. **Personal mode is single-user:** giving the app to other people needs their own Google projects, or an
+    External project, which shows a warning and is capped at 100 users until Google verifies it.
+12. **Simultaneous lease take-over on Drive** (§3.8): settle before Stage 7.

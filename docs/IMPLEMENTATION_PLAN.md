@@ -14,6 +14,11 @@ Assumed decisions, from [DESIGN.md §5](DESIGN.md#5-open-decisions--risks):
 
 - **Shell:** Go (Wails v2) with a React/TypeScript UI and a Python sidecar. (Changed from Tauri/Rust during Stage 0.)
 - **Gmail:** IMAP with an App Password. Google sign-in (OAuth) is a fallback, built later only if it turns out to be needed.
+- **Files and backup:** Google Drive, so the app relies on one ecosystem for now. OneDrive and OneNote are not planned
+  at this stage. (Changed from OneDrive before Stage 5, which also moved ahead of the Document library.)
+- **Drive sign-in:** Google OAuth, because app passwords don't work for Drive. It uses your own Google Cloud project in
+  [Personal mode](https://support.google.com/cloud/answer/15549945), which needs no verification and has no 7-day
+  expiry, but works only for the Google account that created it. Giving the app to other people needs another setup.
 
 Stage 0 starts once you confirm or change these.
 
@@ -98,7 +103,7 @@ Run `make dev`, open **Connections**. Google account preparation and troubleshoo
 - **Local AI (Ollama, ~8B model):** a fallback on the compute device for emails the rules don't recognise. It talks only to Ollama on localhost and refuses any other address, and its output is constrained to a JSON schema. If the rules and the AI disagree, the email goes to review showing both opinions. On a light device, or with local AI off or not running, unrecognised emails go straight to review.
 - **Matching:** an email is matched to an application by its Gmail thread, then by company (and role). A receipt with no match creates an application in Acknowledged; recruiter outreach creates one in Approached. Emails are processed oldest first, so stages move in the order things happened.
 - **Automatic moves:** stages only move forward automatically: receipt → Acknowledged, first invite → Screening, next invite → Interviewing, offer → Offer, rejection → Rejected. An older email never moves anything back. An email from the company also resets the ghosting timer, and it undoes a "Ghosted" that its date proves wrong.
-- **Review queue:** anything uncertain lands here, with the reason the app wasn't sure. That includes low confidence, several matching applications, no matching application, reopening a closed or paused application, and a rejection after you accepted, which always need you. You confirm or correct the type, the application (or create one) and the stage. "Treat similar emails from this sender the same way" saves a rule that's applied to future emails and to the rest of the queue.
+- **Review queue:** anything uncertain lands here, with the reason the app wasn't sure. That includes low confidence, several matching applications, no matching application, reopening a closed or paused application, a rejection once you have an offer or have accepted one, and an email with both an offer and a refusal (or a refusal only about terms, like salary), which always need you. You confirm or correct the type, the application (or create one) and the stage. "Treat similar emails from this sender the same way" saves a rule that's applied to future emails and to the rest of the queue.
 - **Application timeline:** shows the emails behind each application, with "Open in Gmail ↗" and "Wrong? Send to review". The latter undoes the automatic stage change if it's still the latest.
 - **Merging duplicates:** the Applications screen shows "N possible duplicates" (same Gmail thread, same company and role, or same company with an unknown role) and walks you through them. **Merge with…** on any application does the same by hand. Merging combines the stage history (in date order, with repeated or backward steps hidden, not deleted), notes and emails. It fills in missing details, and lets you choose the company and role name. The other company spelling is remembered, so later emails under it go to the merged application instead of creating a new one. "Not the same" stops a pair being suggested again. A copy of each merged-away application is kept.
 - **Settings → Local AI:** turn it on or off, choose the model, and check whether Ollama is running.
@@ -129,57 +134,121 @@ Run `make dev`. Emails already imported in Stage 2 are processed at launch, and 
 **What's built**
 
 - **Dashboard:** funnel, conversion rates with confidence ranges, time to first reply, ghosting rate, and weekly volume.
-- **Breakdowns:** by channel and by referral.
-- **Inbound funnel:** recruiter approaches, kept separate from outbound applications.
-- **Sample-size warnings:** small samples are shown as low confidence.
+  It also shows the reply rate of each week's applications and the rejection rate (§3.4a of the design).
+- **Breakdowns:** by channel and by referral (referral vs cold, with the probability that referrals do better).
+- **Inbound funnel:** recruiter approaches, kept separate from outbound applications. An application is inbound if its
+  channel is Recruiter or it started in Approached. So "Applications sent" is lower than "applied" on the Applications
+  screen, which counts both.
+- **Sample-size warnings:** small samples are shown as low confidence: under 5 is marked "low confidence", 5–9 "small
+  sample", and both are greyed. "Biggest drop" only judges steps that at least 5 applications got to, up to Offer.
+- **Unknown dates:** when a reply is the first sign of an application, its date applied is only a copy of the reply's
+  date. Such applications count in every rate, but not in the weekly chart, "this week" or days to reply.
+- **Definitions:** "How these numbers are counted" at the bottom of the Dashboard gives each rule. A reply is Screening
+  or further, or a rejection, hold or closed position. A receipt is not a reply, and Ghosted is no reply.
 
 **How you validate**
+
+To validate on sample data without touching your own, use the throwaway data folder. Quit `make dev` first: both use
+port 1420. (`make dev` always opens your real data folder.)
+
+```sh
+make seed DATA="$PWD/.offerseer-dev"
+make dev-web    # then open http://127.0.0.1:1420
+```
+
+In the CSV export, leave out the rows with channel `recruiter` (and any that started in Approached), then follow "How
+these numbers are counted". The export has no history, so it can't show a reply that was followed by reopening or
+another stage change (say, Rejected → Applied): the Dashboard's response and rejection counts can then be higher than
+the spreadsheet's.
 
 - [ ] Export the applications to CSV, work out 3–4 rates yourself in a spreadsheet, and compare them with the dashboard.
 - [ ] Segments with fewer than 5 applications are visibly marked as low confidence.
 - [ ] The dashboard's "Biggest drop" matches what the funnel shows.
 
-## Stage 5: Document library
+## Stage 5: Google Drive & encrypted backup
+*Parts of M3 and M6.*
+
+**Before you start**
+
+- [ ] Create a Google Cloud project in Personal mode, signed in as the account whose Drive you'll use. The mode can't be
+      changed later, and an existing project can't be switched to it.
+- [ ] Enable the Google Drive API and get an OAuth client for a desktop app. Both devices use this same client.
+      Keep its ID and secret out of git.
+
+**What's built**
+
+- **Google sign-in:** Connections → Google Drive, as in the mockups, in your browser (OAuth with PKCE, returning to 127.0.0.1). The client
+  secret and token are kept in the OS keyring. Gmail keeps its app password, so either connection works without the
+  other. A setup guide is added next to GMAIL_SETUP.md.
+- **Permissions:** only these two:
+  - `drive.readonly`, to follow folders. Google lets the app read all of Drive with it, so the app itself limits what
+    it stores to the folders you pick. The narrower `drive.file` can't replace it: picking a folder with that isn't
+    reported to give access to the files inside.
+  - `drive.file`, to write backups. It can change only files the app created or was explicitly given.
+- **Folder sync:** you pick folders in the app, and they and their subfolders are followed through the Drive changes
+  API, including renames, moves and deletions. Files are indexed by name and stay in Drive until they're opened. The
+  backup folder is never indexed.
+- **Google Docs, Sheets and Slides:** exported when opened. Google limits exports to 10 MB, so larger ones open in the
+  browser instead.
+- **Synced files list:** on the Drive card in Connections, until the Document library arrives in Stage 6.
+- **Broken connection:** expired or revoked access shows the same banner and badge as Gmail. Reconnecting with a
+  different Google account is refused.
+- **Encrypted backup:** **Back up now** puts an age-encrypted snapshot of the database and stored files in a visible
+  `OfferSeer` folder in My Drive, and prunes old snapshots, as Drive shares its storage with Gmail. Automatic backup on
+  close comes in Stage 12.
+- **Privacy wording:** texts that will stop being true with backups are corrected: "Upload your emails anywhere" under
+  "never" in Gmail setup, "Email text never leaves the device" in Settings, and the Gmail guide and README.
+- **Restore:** a recovery phrase is set up in the app. An empty data folder offers to restore, and never replaces or
+  prunes existing backups.
+
+**How you validate**
+
+- [ ] Connect Google Drive and pick your interview and resume folders. Their files, including those in subfolders,
+      appear in the synced files list, and nothing from outside them does.
+- [ ] Add, rename and move a file out of a picked folder. The list follows after the next sync.
+- [ ] Open a PDF and a Google Doc from the list.
+- [ ] Remove OfferSeer's access in your Google account. The banner appears and Gmail keeps importing. Reconnect, and
+      sync resumes without duplicates.
+- [ ] The client secret and token are in the keyring, not in the data folder.
+- [ ] Download the backup from My Drive's `OfferSeer` folder. It can't be opened without the recovery phrase.
+- [ ] Quit the app, move the local data folder aside (don't delete it) and restore from the backup with the phrase.
+      Applications, history, emails, settings and the list of synced files all come back.
+- [ ] While the app runs, it connects only to Gmail, Google's sign-in and Drive servers, and localhost.
+- [ ] Gmail setup and Settings no longer say that emails never leave the device.
+- [ ] Wait 8 days and sync again: it doesn't ask you to sign in.
+
+## Stage 6: Document library
 *Part of M2.*
 
 **What's built**
 
 - **Uploads:** resumes, cover letters and other files, stored in the local content-addressed store.
+- **Files from Drive:** the files synced in Stage 5 show up in the library with their source, and an identical upload
+  isn't listed twice. Linking one to an application saves a local copy, so what you sent survives later edits in Drive.
 - **Resumes:** base resumes, plus tailored copies linked to an application.
 - **Library actions:** browse, search, open, "save as" and reuse. Links from applications to documents work in both directions.
+  Drive files that haven't been downloaded can be found by name only.
 
 **How you validate**
 
 - [ ] Upload your base resume and two tailored copies, and link them to applications.
+- [ ] Your Drive files appear in the library. Link one, edit it in Drive: the application still has the version you linked.
 - [ ] Find a cover letter by searching for a word in its text, then "save as" a new copy for another application.
 - [ ] The application detail lists its documents, and the document page lists the applications it was sent with.
-
-## Stage 6: OneDrive, OneNote & encrypted backup
-*Parts of M3 and M6.*
-
-**What's built**
-
-- **Microsoft sign-in (MSAL):** Connections → Microsoft, as in the mockups. It asks only for `Files.Read`, `Notes.Read` and `Files.ReadWrite.AppFolder`.
-- **Folder sync:** you pick OneDrive folders, which are synced by delta query. Files are indexed and stay in OneDrive until they're opened.
-- **OneNote:** the sections you pick are imported as notes.
-- **Encrypted backup:** age-encrypted snapshots go to the OneDrive app folder. A recovery phrase is set up in the app, and restore is tested.
-
-**How you validate**
-
-- [ ] Connect OneDrive and pick your interview and resume folders. The files appear in the library.
-- [ ] The backup file in OneDrive's `Apps/OfferSeer` folder can't be opened without the recovery phrase.
-- [ ] Wipe the local data folder and restore from the backup: everything comes back.
+- [ ] Back up and restore again: uploads, linked copies and their links come back.
 
 ## Stage 7: Two devices
 *M2b.*
 
 **What's built**
 
-- **Pairing:** the workstation and the Surface are paired.
-- **Single-writer hand-off:** a lease plus snapshots. Taking over the lease is explicit, and the other device opens read-only.
+- **Pairing:** the workstation and the Surface are paired. Each signs in to the same Google account.
+- **Single-writer hand-off:** a lease plus snapshots, passed through Google Drive and encrypted. Taking over the lease is explicit, and the other device opens read-only.
 - **Lazy downloads:** files are downloaded on the Surface only when opened.
 - **Result bundles:** the workstation's AI results are passed to the Surface.
 - **Sync status:** the Connections screen shows which device holds the lease and when it last uploaded.
+- **To settle first:** how two devices taking the lease at the same moment are detected. Drive allows several files with
+  the same name, and its v3 upload reference documents no "write only if unchanged" option.
 
 **How you validate**
 
