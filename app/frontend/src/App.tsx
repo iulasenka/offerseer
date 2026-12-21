@@ -4,10 +4,11 @@ import { Sidebar } from "./components/Sidebar";
 import { ApplicationsProvider } from "./lib/applications";
 import { ConnectionsProvider } from "./lib/connections";
 import { SettingsProvider } from "./lib/settings";
-import { Dashboard, Documents, Gaps, Interviews, Privacy } from "./screens/Screens";
+import { Documents, Gaps, Interviews, Privacy } from "./screens/Screens";
 import { Review } from "./screens/Review";
 import { Applications } from "./screens/Applications";
 import { Connections, GmailRulesScreen } from "./screens/Connections";
+import { Dashboard } from "./screens/Dashboard";
 import { GmailSetup } from "./screens/GmailSetup";
 import { SettingsScreen } from "./screens/Settings";
 

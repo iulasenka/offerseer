@@ -1,9 +1,5 @@
 import { Placeholder } from "../components/Placeholder";
 
-export const Dashboard = () => (
-  <Placeholder title="Dashboard" stage={4} what="funnel, conversion rates with confidence ranges, channels." />
-);
-
 export const Documents = () => (
   <Placeholder title="Documents" stage={5} what="base resumes, tailored copies and cover letters." />
 );

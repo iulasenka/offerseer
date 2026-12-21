@@ -6,7 +6,8 @@ For each new email, oldest first:
 3. Resolve the application: same Gmail thread -> company (and role) match -> create a new one
    (a receipt creates it in Acknowledged, recruiter outreach in Approached).
 4. Apply: stages only ever move forward automatically. Anything uncertain — low confidence, several
-   matching applications, reopening a closed or paused application — goes to the review queue.
+   matching applications, reopening a closed or paused application, a rejection after you accepted —
+   goes to the review queue.
 
 Every automatic decision can be sent back to the review queue; your decisions there can become rules.
 """
@@ -89,6 +90,10 @@ def target_stage(label: str, current: str, closed_from: str | None) -> tuple[str
             return "Offer", f"it would reopen an application that is {current}"
         return ("Offer", None) if rank is not None and rank < st.RANK["Offer"] else (None, None)
     if label == "rejection":
+        if current == "Accepted":
+            return "Rejected", "it's a rejection of an application you accepted (offer withdrawn?)"
+        if current == "Offer" or (current in st.PAUSED and closed_from == "Offer"):
+            return "Rejected", "it reads as a rejection, but you have an offer (withdrawn, or just about its terms?)"
         if current == "Rejected" or (current in st.CLOSED):
             return None, None
         if st.is_allowed(current, closed_from, "Rejected"):
@@ -194,6 +199,12 @@ def plan_for(conn: sqlite3.Connection, c: Classification, thread_id: str | None,
     stage, needs_you = target_stage(c.label, app["current_stage"], app["closed_from_stage"])
     if needs_you:
         return Plan("review", needs_you, application_id=app_id, candidates=ids, proposed_stage=stage)
+    if c.mixed_offer:
+        why = f"it has both an offer and a refusal; {c.reason}"
+        return Plan("review", why, application_id=app_id, candidates=ids, proposed_stage=stage)
+    if c.label == "rejection" and c.terms_refusal:
+        why = f"the refusal may be about terms (salary, dates), not about you; {c.reason}"
+        return Plan("review", why, application_id=app_id, candidates=ids, proposed_stage=stage)
     if unsure_why:
         return Plan("review", unsure_why, application_id=app_id, candidates=ids, proposed_stage=stage)
     return Plan("auto", f"{c.reason}; matched by {how}", application_id=app_id, candidates=ids, proposed_stage=stage)
@@ -210,11 +221,7 @@ def _first_stage(label: str) -> str | None:
 
 
 def _day_of(sent_at: str | None, today: date) -> date:
-    try:
-        d = date.fromisoformat((sent_at or "")[:10])
-    except ValueError:
-        return today
-    return min(d, today)
+    return min(apps.local_day(sent_at) or today, today)
 
 
 def apply_move(
@@ -358,6 +365,8 @@ class Triage:
         if learned:
             learned.company, learned.role_title, learned.ats = rules.company, rules.role_title, rules.ats
             learned.job_board = rules.job_board
+            learned.offer_wording, learned.refusal_wording = rules.offer_wording, rules.refusal_wording
+            learned.terms_refusal = rules.terms_refusal
             return learned
         if rules.confidence >= AUTO_THRESHOLD:
             return rules
@@ -373,14 +382,15 @@ class Triage:
         out.company = out.company or rules.company
         out.role_title = out.role_title or rules.role_title
         out.ats, out.job_board = rules.ats, rules.job_board
+        out.offer_wording, out.refusal_wording = rules.offer_wording, rules.refusal_wording
         if out.label != rules.label and rules.confidence >= 0.5:
             # They disagree: ask you, showing both opinions.
             best = out if out.confidence > rules.confidence else rules
-            best.confidence = min(best.confidence, AUTO_THRESHOLD - 0.01)
             best.reason = (
                 f"the rules read it as {LABEL_TEXT[rules.label].lower()} ({round(rules.confidence * 100)}%), "
                 f"the local AI as {LABEL_TEXT[out.label].lower()} ({round(out.confidence * 100)}%)"
             )
+            best.confidence = min(best.confidence, AUTO_THRESHOLD - 0.01)  # after the reason, which quotes it
             return best
         if out.label == rules.label and rules.confidence >= 0.5:
             out.confidence = min(0.95, max(out.confidence, rules.confidence) + 0.1)  # both agree

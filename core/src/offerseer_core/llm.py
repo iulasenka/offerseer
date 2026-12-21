@@ -21,6 +21,8 @@ DEFAULT_URL = "http://127.0.0.1:11434"
 DEFAULT_MODEL = "llama3.1:8b"
 SETTINGS_KEY = "local_ai"
 MAX_EMAIL_CHARS = 6000
+# Not urlopen(): it obeys http_proxy and the system proxy, which would send email text to the proxy.
+_NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 class LocalAISettings(BaseModel):
@@ -82,7 +84,7 @@ class Ollama:
             method="POST" if body is not None else "GET",
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as r:  # noqa: S310
+            with _NO_PROXY.open(req, timeout=timeout or self.timeout) as r:
                 return json.loads(r.read().decode("utf-8"))
         except (urllib.error.URLError, OSError, ValueError) as e:
             raise LocalAIUnavailable(

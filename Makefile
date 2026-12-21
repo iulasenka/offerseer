@@ -39,7 +39,8 @@ test: ## Run all automated tests
 	$(CHECK_NODE)
 	cd core && uv run pytest
 	cd app/frontend && npx vitest run
-	@if command -v go >/dev/null; then cd app && go test ./internal/...; else echo "go not installed: skipping Go tests"; fi
+	@# main.go embeds frontend/dist, so it must hold at least one file to compile
+	@if command -v go >/dev/null; then cd app && mkdir -p frontend/dist && touch frontend/dist/.gitkeep && go test . ./internal/...; else echo "go not installed: skipping Go tests"; fi
 
 lint: ## Lint and type-check
 	$(CHECK_NODE)

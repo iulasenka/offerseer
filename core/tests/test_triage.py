@@ -1,6 +1,6 @@
 import json
 import sqlite3
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from email.message import EmailMessage
 
 import pytest
@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from offerseer_core import applications as apps
 from offerseer_core.app import create_app
 from offerseer_core.blobs import BlobStore
-from offerseer_core.classify import classify_rules, subject_key
+from offerseer_core.classify import LABEL_TEXT, classify_rules, subject_key
 from offerseer_core.db import connect, migrate, utcnow
 from offerseer_core.device import detect_hardware, local_device_id, register_local_device, set_profile_override
 from offerseer_core.email_parse import html_to_text, parse, strip_quoted
@@ -23,7 +23,8 @@ TODAY = date.today()
 
 
 def ago(days: int) -> str:
-    return f"{(TODAY - timedelta(days=days)).isoformat()}T09:00:00Z"
+    local = datetime.fromisoformat(f"{TODAY - timedelta(days=days)}T09:00:00").astimezone()
+    return local.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def eml(subject: str, body: str, sender: str, html: bool = False, calendar: bool = False, bulk: bool = False) -> bytes:
@@ -462,6 +463,438 @@ def test_ai_only_on_this_computer():
     with pytest.raises(ValueError):
         LocalAISettings(url="https://127.0.0.1:11434")
     assert LocalAISettings(url="http://localhost:11434/").url == "http://localhost:11434"
+
+
+# ---------- offers ----------
+
+OFFER = ("Your offer", "We are delighted to offer you the position.", "Brightloom Talent <talent@brightloom.com>")
+
+
+def brightloom(w, role="Analyst", stage="Applied"):
+    return apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Brightloom", role_title=role, channel="company_site", stage=stage,
+            stage_on=TODAY - timedelta(days=10),
+        ),
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "stage", ["Saved", "Approached", "Applied", "Acknowledged", "Screening", "Interviewing", "Final round"]
+)
+def test_offer_moves_a_live_application_to_offer(w, stage):
+    app_id = brightloom(w, stage=stage)
+    sid = w.email(*OFFER, days=2)
+    w.run()
+    t, a = w.t(sid), w.app(app_id)
+    assert (t["status"], t["label"], t["application_id"]) == ("auto", "offer", app_id)
+    assert (a["current_stage"], a["furthest_stage"]) == ("Offer", "Offer")
+    assert t["stage_event_id"] is not None
+
+
+def test_second_offer_email_adds_no_stage_change(w):
+    app_id = brightloom(w, stage="Offer")
+    sid = w.email(*OFFER, days=2)
+    w.run()
+    t = w.t(sid)
+    assert (t["status"], t["application_id"], t["stage_event_id"]) == ("auto", app_id, None)
+    assert w.app(app_id)["current_stage"] == "Offer"
+
+
+@pytest.mark.parametrize(
+    "stage", ["On hold", "Ghosted", "Accepted", "Rejected", "Withdrawn", "Position closed", "Not pursued"]
+)
+def test_offer_on_an_inactive_application_asks_you(w, stage):
+    app_id = brightloom(w, stage=stage)
+    sid = w.email(*OFFER, days=2)
+    w.run()
+    t = w.t(sid)
+    assert (t["status"], t["application_id"], t["proposed_stage"]) == ("review", app_id, "Offer")
+    assert t["reason"] == f"it would reopen an application that is {stage}"
+    assert w.app(app_id)["current_stage"] == stage
+
+
+def test_offer_without_an_application_asks_you(w):
+    sid = w.email(*OFFER, days=2)
+    w.run()
+    assert (w.t(sid)["status"], w.t(sid)["proposed_stage"]) == ("review", "Offer")
+    assert w.apps() == []
+
+
+# ---------- withdrawn offers ----------
+
+WITHDRAWN = [
+    "We regret to inform you that we are withdrawing your offer.",
+    "We are writing to let you know that we are rescinding your offer.",
+    "We have made the difficult decision to withdraw your offer of employment.",
+    "We have decided to withdraw the offer.",
+    "We've decided to retract your job offer.",
+    "We\u2019re withdrawing the offer.",
+    "Due to a hiring freeze we must rescind our offer.",
+    "Your offer has been withdrawn.",
+    "Your offer of employment has now been revoked.",
+    "The offer we extended to you has been rescinded.",
+    "Unfortunately we have to withdraw the offer we made.",
+    "We regret that we need to withdraw your employment offer.",
+    "Unfortunately, we are no longer able to offer you the position.",
+    "We are no longer able to proceed with your offer.",
+    "We are no longer in a position to honour your offer.",
+    "We are revoking the job offer.",
+    "We will not be moving forward with your employment.",
+    "We have decided to withdraw\nthe offer.",
+]
+NOT_WITHDRAWN = [
+    "The offer will be withdrawn if you do not sign by Friday.",
+    "We reserve the right to withdraw the offer if references are unsatisfactory.",
+    "We may withdraw the offer if the background check fails.",
+    "We must withdraw the offer if we don't hear from you by Friday.",
+    "We will have to withdraw the offer unless you sign by Friday.",
+    "We are not withdrawing your offer.",
+    "If you need to withdraw your acceptance of the offer, let us know.",
+    "Your application has been withdrawn as you requested.",
+    "We are no longer able to offer you parking.",
+    "We are delighted to offer you the position.",
+]
+
+
+@pytest.mark.parametrize("subject", ["Update", "Your offer"])
+@pytest.mark.parametrize("body", WITHDRAWN)
+def test_withdrawn_offer_reads_as_a_rejection(subject, body):
+    assert classify_rules(subject, body, "Brightloom Talent", "talent@brightloom.com").label == "rejection"
+
+
+@pytest.mark.parametrize("subject", ["Update", "Your offer"])
+@pytest.mark.parametrize("body", NOT_WITHDRAWN)
+def test_offer_conditions_are_not_a_rejection(subject, body):
+    assert classify_rules(subject, body, "Brightloom Talent", "talent@brightloom.com").label != "rejection"
+
+
+def test_withdrawn_offer_in_the_subject():
+    assert classify_rules("Offer withdrawn", "Please see attached.", None, "a@b.com").label == "rejection"
+
+
+@pytest.mark.parametrize("days", [10, 2], ids=["same-day", "later"])
+@pytest.mark.parametrize("body", [REJECTION[1], WITHDRAWN[1], WITHDRAWN[7]])
+def test_rejection_after_accepting_asks_you_then_can_be_confirmed(w, days, body):
+    app_id = brightloom(w, stage="Offer")
+    apps.move(w.conn, app_id, "Accepted", occurred_on=TODAY - timedelta(days=10))
+    sid = w.email("Your offer", body, "Brightloom Talent <talent@brightloom.com>", days=days)
+    w.run()
+    t = w.t(sid)
+    assert (t["status"], t["label"], t["proposed_stage"]) == ("review", "rejection", "Rejected")
+    assert "you accepted" in t["reason"]
+    assert w.app(app_id)["current_stage"] == "Accepted"
+    [candidate] = w.triage.review_item(sid)["candidates"]
+    assert {"to": "Rejected", "kind": "close"} in candidate["allowed_moves"]  # so Review can preselect it
+
+    w.triage.confirm(sid, ReviewDecision(label="rejection", application_id=app_id, to_stage="Rejected"))
+    a = w.app(app_id)
+    assert (a["current_stage"], a["closed_from_stage"], a["furthest_stage"]) == ("Rejected", "Offer", "Accepted")
+
+    w.triage.send_to_review(sid)  # it was a mistake
+    assert w.app(app_id)["current_stage"] == "Accepted"
+
+
+def test_rejection_after_accepting_asks_you_even_when_the_ai_is_sure(w):
+    app_id = brightloom(w, stage="Accepted")
+    ai_says("rejection", 0.9)
+    sid = w.email("Hello", WITHDRAWN[1], "Brightloom Talent <talent@brightloom.com>", days=2)
+    w.run()
+    assert (w.t(sid)["status"], w.t(sid)["proposed_stage"]) == ("review", "Rejected")
+    assert w.app(app_id)["current_stage"] == "Accepted"
+
+
+def test_withdrawn_offer_wording_alone_never_rejects_without_asking(w):
+    set_local_ai(w.conn, LocalAISettings(enabled=False))
+    app_id = brightloom(w, stage="Offer")
+    sid = w.email("Update", WITHDRAWN[7], "Brightloom <no-reply@us.greenhouse-mail.io>", days=2)  # ATS adds confidence
+    w.run()
+    assert (w.t(sid)["status"], w.t(sid)["proposed_stage"]) == ("review", "Rejected")
+    assert w.app(app_id)["current_stage"] == "Offer"
+
+
+@pytest.mark.parametrize("stage", ["Rejected", "Withdrawn", "Position closed", "Not pursued"])
+def test_rejection_on_other_closed_stages_is_still_just_filed(w, stage):
+    app_id = brightloom(w, stage=stage)
+    sid = w.email(*REJECTION, "Brightloom Talent <talent@brightloom.com>", days=2)
+    w.run()
+    assert (w.t(sid)["status"], w.t(sid)["proposed_stage"]) == ("auto", None)
+    assert w.app(app_id)["current_stage"] == stage
+
+
+def test_rejection_from_another_company_after_accepting_is_automatic(w):
+    accepted = brightloom(w, stage="Accepted")
+    other = apps.create_application(
+        w.conn,
+        ApplicationCreate(
+            company="Fernway", role_title="Analyst", channel="company_site", stage_on=TODAY - timedelta(days=10)
+        ),
+    )
+    sid = w.email(*REJECTION, "Fernway People <people@fernway.io>", days=2)
+    w.run()
+    assert w.t(sid)["status"] == "auto" and w.app(other)["current_stage"] == "Rejected"
+    assert w.app(accepted)["current_stage"] == "Accepted"
+
+
+# ---------- offers with bad news in them ----------
+
+SALARY = "We are pleased to offer you the role. Unfortunately we are not able to match the salary you asked for."
+OFFER_WITH_BAD_NEWS = [
+    SALARY,
+    "Unfortunately we are not able to match the salary, but we are pleased to offer you the role.",
+    "We would like to offer you the position. Unfortunately, we will not be able to pay for relocation.",
+    "We\u2019d love to offer you the job.\n\nUnfortunately we are unable to move the start date.",
+    "We are delighted to extend an offer. We regret to inform you that the bonus is fixed.",
+    "I'm happy to confirm our offer. Unfortunately the team is not able to go fully remote.",
+    "Please find attached your offer. Unfortunately we could not include equity.",
+    "Our offer still stands. Unfortunately we are unable to go higher.",
+    "Attached is the offer of employment. Unfortunately, visa costs are not covered.",
+    "We are pleased to\noffer you the role. Unfortunately we are not able to match the salary.",
+    "We can't wait and are thrilled to offer you the role. Unfortunately parking is not included.",
+    "The role is yours. Unfortunately we are not able to move on holidays.",
+    "Welcome aboard! Unfortunately your laptop will not be ready on day one.",
+    "We want to hire you. Unfortunately we are unable to do four days a week.",
+    "Your starting salary will be 58k. Unfortunately we are not able to go higher.",
+    "We are offering a salary of 70k. Unfortunately we will not go higher.",
+]
+BAD_NEWS_AT_OFFER = [
+    "Unfortunately we are not able to match the salary you asked for.",
+    "Unfortunately, the start date will not move.",
+    "We regret to inform you that the signing bonus is not negotiable.",
+]
+PLAIN_REJECTIONS = [
+    REJECTION[1],
+    "Unfortunately, we are not able to offer you the position.",
+    "Unfortunately we will not be making you an offer of employment.",
+    "Unfortunately we are unable to make a verbal offer at this time.",
+    "Unfortunately we have decided not to offer you the role.",
+    "Unfortunately, we do not feel we can offer you the role.",
+    "We regret to inform you that we cannot offer you the position.",
+    "Unfortunately you have not been selected. We would be happy to offer you feedback.",
+    "Unfortunately we went with other candidates. We'd like to offer you some detailed feedback on your interview.",
+]
+TALENT = "Brightloom Talent <talent@brightloom.com>"
+GREENHOUSE = "Brightloom <no-reply@us.greenhouse-mail.io>"  # adds confidence
+
+
+@pytest.mark.parametrize("sender", [TALENT, GREENHOUSE], ids=["person", "ats"])
+@pytest.mark.parametrize("stage,proposed", [("Applied", "Offer"), ("Interviewing", "Offer"), ("Offer", None)])
+@pytest.mark.parametrize("body", OFFER_WITH_BAD_NEWS)
+def test_offer_with_bad_news_asks_you(w, body, stage, proposed, sender):
+    app_id = brightloom(w, stage=stage)
+    sid = w.email("Update", body, sender, days=2)
+    w.run()
+    t = w.t(sid)
+    assert (t["status"], t["label"], t["proposed_stage"]) == ("review", "offer", proposed)
+    assert "both an offer and a refusal" in t["reason"]
+    assert w.app(app_id)["current_stage"] == stage
+
+
+@pytest.mark.parametrize("subject", ["Your offer", "Offer letter", "Re: Job offer"])
+def test_offer_in_the_subject_with_bad_news_asks_you(w, subject):
+    app_id = brightloom(w, stage="Interviewing")
+    sid = w.email(subject, BAD_NEWS_AT_OFFER[0], TALENT, days=2)
+    w.run()
+    assert (w.t(sid)["status"], w.t(sid)["proposed_stage"]) == ("review", "Offer")
+    assert w.app(app_id)["current_stage"] == "Interviewing"
+
+
+@pytest.mark.parametrize("stage", ["Applied", "Interviewing"])
+@pytest.mark.parametrize("body", BAD_NEWS_AT_OFFER)
+@pytest.mark.parametrize("ai", [None, "rejection"])
+def test_refusal_about_terms_asks_you_even_before_an_offer_is_recorded(w, body, stage, ai):
+    app_id = brightloom(w, stage=stage)  # say, the offer was made by phone
+    if ai:
+        ai_says(ai, 0.9)
+    sid = w.email("Hello", body, TALENT, days=2)
+    w.run()
+    assert w.t(sid)["status"] == "review"
+    assert "about terms" in w.t(sid)["reason"]
+    assert w.app(app_id)["current_stage"] == stage
+
+
+@pytest.mark.parametrize("paused", [None, "On hold", "Ghosted"])
+@pytest.mark.parametrize("body", [*BAD_NEWS_AT_OFFER, REJECTION[1]])
+def test_rejection_wording_once_you_have_an_offer_asks_you(w, body, paused):
+    app_id = brightloom(w, stage="Offer")
+    if paused:
+        apps.move(w.conn, app_id, paused, occurred_on=TODAY - timedelta(days=5))
+    sid = w.email("Re: next steps", body, TALENT, days=2)
+    w.run()
+    t = w.t(sid)
+    assert (t["status"], t["proposed_stage"]) == ("review", "Rejected")
+    assert "you have an offer" in t["reason"]
+    assert w.app(app_id)["current_stage"] == (paused or "Offer")
+
+
+@pytest.mark.parametrize("label", ["offer", "rejection"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        SALARY,  # the rules see both
+        "We would like to offer you the position, but the salary is fixed.",  # only the AI could call it a rejection
+    ],
+)
+def test_the_ai_cannot_turn_an_offer_into_a_rejection(w, body, label):
+    app_id = brightloom(w, stage="Interviewing")
+    ai_says(label, 0.9)
+    sid = w.email("Hello", body, TALENT, days=2)
+    w.run()
+    assert w.app(app_id)["current_stage"] != "Rejected"
+    if label == "rejection" or body == SALARY:
+        assert w.t(sid)["status"] == "review"
+
+
+@pytest.mark.parametrize("label", ["offer", "rejection"])
+def test_a_learned_rule_does_not_settle_an_offer_with_bad_news(w, label):
+    app_id = brightloom(w, stage="Interviewing")
+    w.triage._remember("talent@brightloom.com", "Update", label, True)
+    sid = w.email("Update", SALARY, TALENT, days=2)
+    w.run()
+    assert w.t(sid)["status"] == "review"
+    assert w.app(app_id)["current_stage"] == "Interviewing"
+
+
+def test_a_learned_rule_does_not_settle_a_refusal_about_terms(w):
+    app_id = brightloom(w, stage="Interviewing")
+    w.triage._remember("talent@brightloom.com", "Update", "rejection", True)
+    sid = w.email("Update", BAD_NEWS_AT_OFFER[0], TALENT, days=2)
+    w.run()
+    assert (w.t(sid)["status"], w.app(app_id)["current_stage"]) == ("review", "Interviewing")
+
+
+def test_withdrawn_offer_that_also_recalls_the_offer_still_proposes_rejected(w):
+    app_id = brightloom(w, stage="Interviewing")
+    body = (
+        "We were delighted to offer you the role. Unfortunately we are not able to continue: "
+        "your offer has been withdrawn."
+    )
+    sid = w.email("Update", body, TALENT, days=2)
+    w.run()
+    assert (w.t(sid)["status"], w.t(sid)["proposed_stage"]) == ("review", "Rejected")
+    assert w.app(app_id)["current_stage"] == "Interviewing"
+
+
+@pytest.mark.parametrize("stage", ["Applied", "Interviewing", "Final round"])
+@pytest.mark.parametrize("body", PLAIN_REJECTIONS)
+def test_plain_rejection_before_an_offer_is_still_automatic(w, body, stage):
+    app_id = brightloom(w, stage=stage)
+    sid = w.email("Your application", body, TALENT, days=2)
+    w.run()
+    assert w.t(sid)["status"] == "auto"
+    assert w.app(app_id)["current_stage"] == "Rejected"
+
+
+def test_offer_with_bad_news_can_be_confirmed_as_the_offer(w):
+    app_id = brightloom(w, stage="Interviewing")
+    sid = w.email("Update", SALARY, TALENT, days=2)
+    w.run()
+    [candidate] = w.triage.review_item(sid)["candidates"]
+    assert {"to": "Offer", "kind": "forward"} in candidate["allowed_moves"]  # so Review can preselect it
+    w.triage.confirm(sid, ReviewDecision(label="offer", application_id=app_id, to_stage="Offer"))
+    assert w.app(app_id)["current_stage"] == "Offer"
+
+
+# ---------- several jobs at one company ----------
+
+
+@pytest.mark.parametrize("target", [0, 1])
+def test_role_picks_between_jobs_at_one_company(w, target):
+    roles = ["Data Engineer", "Product Designer"]
+    ids = [brightloom(w, role=r) for r in roles]
+    sid = w.email(
+        "Thank you for applying to Brightloom",
+        f"Thank you for your application for the {roles[target]} position at Brightloom.",
+        days=2,
+    )
+    w.run()
+    assert (w.t(sid)["status"], w.t(sid)["application_id"]) == ("auto", ids[target])
+    assert w.app(ids[target])["current_stage"] == "Acknowledged"
+    assert w.app(ids[1 - target])["current_stage"] == "Applied"
+
+
+def test_role_narrows_the_choice_when_still_ambiguous(w):
+    same = {brightloom(w, role="Data Engineer"), brightloom(w, role="Data Engineer")}
+    brightloom(w, role="Product Designer")
+    sid = w.email(
+        "Thank you for applying to Brightloom",
+        "Thank you for your application for the Data Engineer position at Brightloom.",
+        days=2,
+    )
+    w.run()
+    assert w.t(sid)["status"] == "review"
+    assert set(json.loads(w.t(sid)["candidates_json"])) == same
+
+
+@pytest.mark.parametrize("role_text", ["", " for the Office Manager position at Brightloom"])
+def test_no_matching_role_offers_every_job_at_the_company(w, role_text):
+    ids = {brightloom(w, role="Data Engineer"), brightloom(w, role="Product Designer")}
+    sid = w.email("Thank you for applying to Brightloom", f"Thank you for your application{role_text}.", days=2)
+    w.run()
+    assert w.t(sid)["status"] == "review"
+    assert set(json.loads(w.t(sid)["candidates_json"])) == ids
+
+
+# ---------- rules vs. local AI ----------
+
+# The rules alone read this as an interview invite at 0.78: just short of filing it without asking.
+LIKELY_INVITE = ("Hello", "Could you share your availability?", "Brightloom Talent <talent@brightloom.com>")
+
+
+def ai_says(label, confidence):
+    FakeOllama.answers["Hello"] = {
+        "label": label, "confidence": confidence, "company": None, "role_title": None, "reason": "test",
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "label,confidence,kept_label,kept_confidence",
+    [
+        ("rejection", 0.9, "rejection", 0.79),  # the AI is surer, but must not reject on its own
+        ("rejection", 0.6, "interview_invite", 0.78),  # the rules are surer
+        ("other", 0.9, "other", 0.79),  # must not be silently ignored either
+    ],
+)
+def test_rules_and_ai_disagree_asks_you(w, label, confidence, kept_label, kept_confidence):
+    app_id = brightloom(w)
+    ai_says(label, confidence)
+    sid = w.email(*LIKELY_INVITE, days=2)
+    w.run()
+    t = w.t(sid)
+    assert (t["status"], t["label"]) == ("review", kept_label)
+    assert t["confidence"] == pytest.approx(kept_confidence)
+    assert "the rules read it as interview invite (78%)" in t["reason"]
+    assert f"the local AI as {LABEL_TEXT[label].lower()} ({round(confidence * 100)}%)" in t["reason"]
+    assert w.app(app_id)["current_stage"] == "Applied"
+
+
+@pytest.mark.parametrize("confidence,combined", [(0.6, 0.88), (0.9, 0.95)])  # +0.1, capped at 0.95
+def test_rules_and_ai_agree_files_it(w, confidence, combined):
+    app_id = brightloom(w)
+    ai_says("interview_invite", confidence)
+    sid = w.email(*LIKELY_INVITE, days=2)
+    w.run()
+    t = w.t(sid)
+    assert t["status"] == "auto" and "the rules agree" in t["reason"]
+    assert t["confidence"] == pytest.approx(combined)
+    assert w.app(app_id)["current_stage"] == "Screening"
+
+
+def test_weak_agreement_still_asks_you(w):
+    brightloom(w)
+    ai_says("feedback", 0.55)
+    sid = w.email("Hello", "Some interview feedback for you.", "Brightloom Talent <talent@brightloom.com>", days=2)
+    w.run()
+    assert w.t(sid)["status"] == "review"
+    assert w.t(sid)["confidence"] == pytest.approx(0.7)
+
+
+def test_confident_rules_never_ask_the_ai(w):
+    brightloom(w)
+    w.email(*OFFER, days=2)
+    w.run()
+    assert FakeOllama.calls == 0
 
 
 # ---------- review queue ----------

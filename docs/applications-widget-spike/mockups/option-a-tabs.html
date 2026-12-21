@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option A: Status tabs</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+.tabs-card { overflow: hidden; }
+.strip { display: flex; }
+.tabs { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mode { flex: 0 0 148px; display: flex; flex-direction: column; justify-content: center; padding: 0 8px; border-left: 1px solid var(--edge); }
+.mode button { display: flex; align-items: center; gap: 8px; min-height: var(--target); padding: 0 8px; border: 0; border-radius: 7px;
+  background: none; color: var(--muted); font-size: 12px; text-align: left; white-space: nowrap; }
+.mode button::before { content: ""; flex: none; box-sizing: border-box; width: 14px; height: 14px; border: 1.5px solid #7d8597; border-radius: 50%; }
+.mode button[aria-pressed=true] { color: var(--ink); font-weight: 600; background: #f4f5f8; }
+.mode button[aria-pressed=true]::before { border: 4px solid var(--accent); }
+.tab { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 72px;
+  padding: 10px 16px; border: 0; border-right: 1px solid #eef0f4; background: #fff; text-align: left; }
+.tab:hover { background: #f8f9fb; }
+.tab:last-child { border-right: 0; }
+.tab .label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.tab .n { font: 600 26px/1 var(--display); }
+.tab.on { background: var(--wash); }
+.tab.on .label { color: var(--ink); font-weight: 600; }
+.tab.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--c); }
+.subs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.pill { display: inline-flex; align-items: center; gap: 6px; min-height: var(--target); padding: 0 9px; border: 1px solid transparent; border-radius: 18px; background: none; font-size: 13px; white-space: nowrap; }
+.pill:hover { background: #f8f9fb; }
+.pill b { font-weight: 700; }
+.pill.zero { color: var(--muted); }
+.pill[aria-pressed=true] { border-color: var(--ink); background: #f4f5f8; }
+@media (max-width: 1100px) { .mode { flex-basis: 140px; padding: 0 4px; } .tab { min-height: 58px; padding: 6px 4px 6px 6px; } .tab .label { font-size: 12px; gap: 4px; white-space: normal; align-items: baseline; line-height: 1.15; } .tab .label .dot { width: 6px; height: 6px; } .tab .n { font-size: 20px; } .subs { padding: 4px 6px; gap: 0 2px; } .pill { padding: 0 6px; gap: 4px; font-size: 12px; } }
+</style>
+</head>
+<body>
+<script src="data.js"></script>
+<script src="shared.js"></script>
+<script>
+// A tab filters by its whole group. A pill narrows to one or more stages inside it.
+const GROUPS = {
+  early: ['Early stage', ['Saved', 'Applied', 'Acknowledged', 'Approached'], '#6990DC'],
+  active: ['Active', ['Screening', 'Interviewing', 'Final round', 'Offer'], '#2457C5'],
+  paused: ['Paused', ['Ghosted', 'On hold'], '#B5600D'],
+  closed: ['Closed', ['Accepted', 'Rejected', 'Withdrawn', 'Position closed', 'Not pursued'], '#5F6779'],
+};
+function tabOf(state) {
+  if (!state.stages.length) return 'all';
+  return Object.keys(GROUPS).find(k => state.stages.every(s => GROUPS[k][1].includes(s))) || 'all';
+}
+mount({
+  render(c) {
+    const open = tabOf(c.state);
+    const tab = (key, label, n, color) => `<button class="tab ${open === key ? 'on' : ''}" style="--c:${color}" data-key="tab-${key}" data-tab="${key}" aria-pressed="${open === key}" title="${key === 'all' ? 'Every application' : GROUPS[key][1].join(', ')}">
+      <span class="label">${key === 'all' ? '' : `<span class="dot" style="background:${color}"></span>`}${label}</span><span class="n">${n}</span></button>`;
+    const tabs = tab('all', 'All', c.total, '#14171F') + Object.entries(GROUPS).map(([k, [label, stages, color]]) =>
+      tab(k, label, c.countAny(stages), color)).join('');
+    let subs = '';
+    if (open !== 'all') {
+      const stages = GROUPS[open][1], whole = stages.every(c.on);
+      subs = `<div class="subs" role="group" aria-label="Stages in ${GROUPS[open][0]}">${stages.map(s => {
+        const n = c.count(s);
+        return `<button class="pill ${n ? '' : 'zero'}" data-key="${s}" data-pill="${s}" aria-pressed="${!whole && c.on(s)}">${c.dot(s)}${s} <b>${n}</b></button>`;
+      }).join('')}</div>`;
+    }
+    return `<section class="card tabs-card" aria-label="Filter by stage"><div class="strip"><div class="tabs">${tabs}</div>
+      <div class="mode" role="group" aria-label="How stages count and filter">
+        <button data-key="exact" data-mode="exact" aria-pressed="${c.state.mode === 'exact'}" title="The application is in that stage now">Exactly in stage</button>
+        <button data-key="reached" data-mode="reached" aria-pressed="${c.state.mode === 'reached'}" title="The application was in that stage at some point, or got past it">Ever reached</button>
+      </div></div>${subs}</section>`;
+  },
+  click(b, state) {
+    if (b.dataset.tab) {
+      const key = b.dataset.tab;
+      state.stages = key === 'all' ? [] : [...GROUPS[key][1]];
+    } else if (b.dataset.pill) {
+      const key = tabOf(state), s = b.dataset.pill, all = GROUPS[key][1];
+      const picked = all.every(x => state.stages.includes(x)) ? [s] : state.stages.includes(s) ? state.stages.filter(x => x !== s) : [...state.stages, s];
+      state.stages = picked.length ? picked : [...all];
+    }
+  },
+});
+</script>
+</body>
+</html>

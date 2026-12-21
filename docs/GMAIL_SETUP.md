@@ -6,7 +6,7 @@ OfferSeer copies your job-related emails from Gmail to your computer, so it can 
 
 - **Reads only what matches your rules.** You choose the rules: emails from hiring systems, subject keywords, a Gmail label, or your own Gmail search. Everything else in your mailbox is never downloaded.
 - **Read-only.** It never sends, deletes, moves or labels emails. It doesn't mark them as read either, because it opens your mailbox in read-only mode.
-- **Keeps everything on your computer.** Imported emails are saved in your data folder (see [README](../README.md#where-your-data-lives)) and are never uploaded anywhere.
+- **Keeps everything on your computer.** Imported emails are saved in your data folder (see [README](../README.md#where-your-data-lives)), and today nothing uploads them. The planned Google Drive backup (Stage 5) will include them, encrypted on your computer first.
 - **Checks for new emails** when the app starts, every 15 minutes while it's open, and when you click **Check now**.
 
 ## How it signs in: app passwords
@@ -14,7 +14,7 @@ OfferSeer copies your job-related emails from Gmail to your computer, so it can 
 OfferSeer signs in with an **app password**. This is a separate 16-character password that Google creates just for OfferSeer.
 
 - You never type your Google password into OfferSeer.
-- The app password only gives access to email. It can't be used to sign in to your Google account or change its settings.
+- The app password only gives access to email. It can't be used to sign in to your Google account or change its settings, or to reach Google Drive, which will have a separate sign-in (planned).
 - You can revoke it at any time in your Google account, and OfferSeer then loses access immediately.
 - OfferSeer keeps it only in your system keychain: GNOME Keyring on Linux, Windows Credential Manager on Windows. It's never written to OfferSeer's files or backups. If your computer has no secure keychain, OfferSeer won't connect.
 
@@ -87,7 +87,7 @@ You can change the rules later in **Connections** → **Edit import rules**. Ema
 
 If your account can't get app passwords, for example because of Advanced Protection or a work policy, OfferSeer can't connect to Gmail directly yet. Two alternatives are planned:
 
-- **Sign in with Google (OAuth):** you create a small private Google Cloud project, and OfferSeer signs in through your browser with read-only access. Google limits private projects like this, so you'd have to sign in again about once a week.
+- **Sign in with Google (OAuth):** you create a small private Google Cloud project, and OfferSeer signs in through your browser with read-only access. Create the project in [Personal mode](https://support.google.com/cloud/answer/15549945) to avoid Google's weekly sign-in for test apps. You'd still sign in again after changing your Google password.
 - **Import a Gmail export:** you download your mail from [Google Takeout](https://takeout.google.com/) as an `.mbox` file, and OfferSeer imports it. Nothing connects to Google, but new emails need a fresh export.
 
 Until then, you can keep adding applications by hand on the **Applications** screen.

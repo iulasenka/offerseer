@@ -77,7 +77,10 @@ jobs:
         if: runner.os == 'Linux'
         run: test -z "$(gofmt -l main.go app.go core_cmd_*.go internal)"
       - run: go vet ./internal/...
-      - run: go test ./internal/...
+      - name: Placeholder UI (main.go embeds frontend/dist)
+        shell: bash
+        run: mkdir -p frontend/dist && touch frontend/dist/.gitkeep
+      - run: go test . ./internal/...
 
   bundle:
     name: Installer (${{ matrix.name }})

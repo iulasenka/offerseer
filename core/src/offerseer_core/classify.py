@@ -59,14 +59,72 @@ def _M(pattern: str) -> re.Pattern:
     return re.compile(pattern, re.M)
 
 
+# An offer taken back, stated as done: not a condition ("will be withdrawn if you don't sign").
+# One pattern, so several phrasings in an email can't add up to enough confidence to file it without asking.
+_TAKE_BACK = r"(?:withdraw|rescind|revoke|retract)"
+_WITHDRAWN = r"(?:withdrawn|rescinded|revoked|retracted)"
+_THE_OFFER = r"(?:your|the|our|this)\s+(?:(?:job|employment)\s+)?offer\b"
+_UNCONDITIONAL = r"(?![^.!?]{0,60}\b(?:if|unless)\b)"
+OFFER_WITHDRAWN = _P(
+    rf"\b(?:we\s+are|we['’]re|i\s+am|i['’]m)\s+(?:withdrawing|rescinding|revoking|retracting)\s+{_THE_OFFER}"
+    rf"{_UNCONDITIONAL}"
+    r"|\bwe(?:\s+must|\s+(?:have|had|need|regret|are\s+forced)\s+to|\s+decided\s+to"
+    r"|(?:\s+have|['’]ve)\s+(?:had|decided|made\s+the\s+(?:\w+\s+)?decision)\s+to)"
+    rf"\s+{_TAKE_BACK}\s+{_THE_OFFER}{_UNCONDITIONAL}"
+    r"|\boffer(?:\s+of\s+employment)?(?:\s+(?:that\s+)?we\s+(?:made|extended)(?:\s+to\s+you)?)?"
+    rf"\s+(?:has|have)\s+(?:(?:now|unfortunately|regrettably)\s+)?been\s+{_WITHDRAWN}\b"
+    r"|\bno\s+longer\s+(?:able|in\s+a\s+position)\s+to\s+(?:offer\s+you\s+(?:the|this)\s+(?:position|role|job)\b"
+    rf"|(?:proceed\s+with|honou?r)\s+{_THE_OFFER})"
+    rf"|^[^\n]{{0,60}}\boffer\s+{_WITHDRAWN}\b{_UNCONDITIONAL}"
+)
+
+# Offer wording, looked for in emails that also read as a refusal ("pleased to offer you the role. Unfortunately we
+# can't match the salary"). Those always ask you, so this errs towards finding an offer.
+_NOT_A_JOB = (
+    r"(?!\s+(?:(?:some|any|detailed|brief|our|a|the)\s+)*"
+    r"(?:feedback|advice|tips|best\s+wishes|parking|(?:chance|opportunity)\s+to\s+re-?apply))"
+)
+# These say there is an offer, whatever comes before them ("we can't improve on our offer").
+OFFER_STATED = _P(
+    r"\b(?:pleased|delighted|happy|excited|thrilled|glad|proud|pleasure)\s+to\s+(?:be\s+able\s+to\s+)?"
+    rf"(?:(?:offer|extend)\s+(?:to\s+)?you\b{_NOT_A_JOB}|(?:make|extend|present|confirm)\b[^.!?]{{0,30}}\boffer\b)"
+    r"|\b(?:your|our)\s+(?:\w+\s+)?offer\b"
+    r"|\b(?:delighted|pleased|excited|thrilled)\s+(?:to\s+have\s+you|that\s+you(?:['’]ll|\s+will))\s+join"
+    r"|\byou(?:['’]ve)?\s+got\s+the\s+job\b|\b(?:role|job|position)\s+is\s+yours\b|\bwelcome\s+(?:aboard|to\s+the\s+team)\b"
+    r"|\b(?:want|like|love|decided|delighted)\s+to\s+hire\s+you\b|\bstarting\s+salary\s+(?:of|is|will\s+be)\b"
+    r"|\boffering\s+(?:you\s+)?an?\s+(?:starting\s+)?salary\b"
+)
+# These don't when negated in the same clause ("we are unable to offer you the role").
+OFFER_NAMED = _P(
+    rf"\boffer(?:ing)?\s+you\b{_NOT_A_JOB}"
+    r"|\b(?:an?|the|this)\s+(?:(?:formal|written|verbal|revised|job)\s+)?offer\b"
+    r"(?!\s+(?:of\s+employment\s+)?to\s+(?:another|other|someone|a\s+different)\b)"
+    r"|\boffer\s+(?:of\s+employment|letter)\b|\b(?:job|verbal)\s+offer\b"
+    r"|\b(?:contract\s+of\s+employment|employment\s+contract)\b"
+)
+_CLAUSE_END = _P(r"[.!?;:,]|\n[ \t]*\n|\b(?:but|however|and|so|though|although|while)\b")
+_NEGATION = _P(r"\b(?:not|no|cannot|never|unable)\b|n['’]t\b")
+# "Unfortunately we can't match the salary": no to the terms, not to you (the offer may have been made by phone).
+REFUSAL_OF_TERMS = _P(
+    r"\b(?:unfortunately|regret\s+to\s+inform)\b[^.!?]{0,160}"
+    r"\b(?:salary|compensation|current\s+pay|base\s+pay|bonus|equity|relocation|start\s+date|negotiable)\b"
+)
+# Refusal wording that is as common in an offer (about salary, dates, perks) as in a rejection.
+_SOFT_REFUSALS = (
+    r"\bunfortunately\b.{0,200}\b(not|won't|will not|unable|decided|other candidates|another candidate)",
+    r"\bregret to inform\b",
+)
+
 PATTERNS: list[tuple[str, float, list[re.Pattern]]] = [
     ("rejection", 0.92, [
-        _P(r"\bunfortunately\b.{0,200}\b(not|won't|will not|unable|decided|other candidates|another candidate)"),
+        _P(_SOFT_REFUSALS[0]),
         _P(r"\b(not|won't|will not) (be )?(moving|move|proceed(ing)?|progress(ing)?) (forward|further)\b"),
         _P(r"\bdecided (to )?(pursue|proceed|move forward) with other\b"), _P(r"\bother candidates\b.{0,80}\b(closely|better)"),
-        _P(r"\bregret to inform\b"), _P(r"\b(have|has) not been (selected|successful)\b"), _P(r"\bnot been shortlisted\b"),
+        _P(_SOFT_REFUSALS[1]), _P(r"\b(have|has) not been (selected|successful)\b"), _P(r"\bnot been shortlisted\b"),
         _P(r"\bposition has (now )?been filled\b"), _P(r"\bno longer (being )?consider"), _P(r"\bunsuccessful\b"),
     ]),
+    # Before "offer", whose words these emails share. Below the threshold: too costly to get wrong.
+    ("rejection", 0.75, [OFFER_WITHDRAWN]),
     ("offer", 0.9, [
         _P(r"\b(pleased|delighted|happy|excited) to (extend|offer) you\b"), _P(r"\boffer of employment\b"),
         _P(r"^.{0,80}\b(job offer|offer letter|your offer)\b"), _P(r"\bverbal offer\b"),
@@ -158,6 +216,15 @@ class Classification:
     ats: str | None = None
     job_board: str | None = None
     evidence: list[str] = field(default_factory=list)
+    # What the wording has in it, whichever label won.
+    offer_wording: bool = False
+    refusal_wording: bool = False
+    terms_refusal: bool = False
+
+    @property
+    def mixed_offer(self) -> bool:
+        """An offer and a refusal in one email: only you can tell which it is."""
+        return self.offer_wording and (self.label == "rejection" or (self.label == "offer" and self.refusal_wording))
 
 
 def domain_of(addr: str | None) -> str:
@@ -251,6 +318,17 @@ def extract(subject: str, body: str, from_name: str | None, from_addr: str | Non
     return company, role
 
 
+def has_offer_wording(subject: str, body: str) -> bool:
+    subject, body = subject.lower(), body.lower()
+    if re.search(r"\boffer\b", subject) or OFFER_STATED.search(body):
+        return True
+    for m in OFFER_NAMED.finditer(body):
+        clause = _CLAUSE_END.split(body[max(0, m.start() - 200) : m.start()])[-1]
+        if not _NEGATION.search(clause):
+            return True
+    return False
+
+
 def classify_rules(subject: str | None, body: str, from_name: str | None, from_addr: str | None, *,
                    bulk: bool = False, has_calendar: bool = False) -> Classification:  # fmt: skip
     subject = subject or ""
@@ -258,6 +336,7 @@ def classify_rules(subject: str | None, body: str, from_name: str | None, from_a
     ats, board = ats_of(from_addr), board_of(from_addr)
     company, role = extract(subject, body, from_name, from_addr)
     base = {"company": company, "role_title": role, "ats": ats, "job_board": board}
+    base["offer_wording"] = has_offer_wording(subject, body)
 
     for label, conf, patterns in PATTERNS:
         hits = [p.pattern for p in patterns if p.search(text)]
@@ -274,6 +353,13 @@ def classify_rules(subject: str | None, body: str, from_name: str | None, from_a
         if label == "interview_invite" and re.search(r"\b(interview|screen|call)\b.{0,40}\b(on|at) \w+day\b", text):
             # could be an invite or a confirmation of one already arranged
             conf = min(conf, 0.7)
+        if label == "rejection":
+            base["refusal_wording"] = True
+            soft = all(h in _SOFT_REFUSALS for h in hits) and not OFFER_WITHDRAWN.search(text)
+            if soft and not re.search(r"\b(other candidates|another candidate)\b", text):
+                base["terms_refusal"] = bool(REFUSAL_OF_TERMS.search(text))
+                if base["offer_wording"]:
+                    label, conf = "offer", 0.6  # most likely an offer with bad news in it
         source = f"{ats} template" if ats else "the wording"
         return Classification(
             label, conf, "rule", f"matched {source}: {LABEL_TEXT[label].lower()}", evidence=hits, **base

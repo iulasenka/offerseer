@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { applicationsApi, CHANNEL_LABEL, LABEL_TEXT, reviewApi, type ApplicationDetail as Detail, type MoveKind } from "../lib/core";
 import { openExternal } from "../lib/external";
-import { FUNNEL, RANK, shortDate, todayIso } from "../lib/pipeline";
+import { FUNNEL, localDay, RANK, shortDate, todayIso } from "../lib/pipeline";
 import { ALL_STAGES } from "../theme/stages";
 import { StageChip } from "./StageChip";
 
@@ -211,7 +211,7 @@ export function ApplicationDetail({ appId, onChanged, onEdit, onMerge, onDeleted
         <ol className="timeline">
           {d.timeline.map((t) => (
             <li key={t.id}>
-              <span className="tl-date">{shortDate(t.occurred_at)}</span>
+              <span className="tl-date">{shortDate(t.kind === "email" ? localDay(t.occurred_at) : t.occurred_at)}</span>
               <span className="tl-body">
                 {t.kind === "stage" ? (
                   <>

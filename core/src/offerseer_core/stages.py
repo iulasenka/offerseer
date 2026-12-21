@@ -75,7 +75,10 @@ def allowed_moves(current: str, closed_from: str | None = None) -> list[Move]:
         return moves
 
     if current in REOPENABLE:
-        return [Move(s, "reopen") for s in ACTIVE]
+        moves = [Move(s, "reopen") for s in ACTIVE]
+        if current == "Accepted":
+            moves.append(Move("Rejected", "close"))  # offer withdrawn after you accepted
+        return moves
 
     if current == "Not pursued":
         return [Move("Saved", "reopen")]

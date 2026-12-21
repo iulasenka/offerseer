@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import { AppRoutes } from "./App";
+import type { Analytics, Rate } from "./lib/analytics";
 import { ApplicationsProvider } from "./lib/applications";
 import { ConnectionsProvider } from "./lib/connections";
 import type {
@@ -58,6 +59,30 @@ export function detailOf(a: ApplicationSummary, extra: Partial<ApplicationDetail
   };
 }
 
+/** A rate as the core sends it. The range is made up: tests that show one pass their own. */
+export function rateOf(count: number, total: number, low = 0.1, high = 0.9): Rate {
+  return {
+    count, total, low: total ? low : null, high: total ? high : null,
+    confidence: total < 5 ? "low" : total < 10 ? "small" : "ok",
+  };
+}
+
+export function noAnalytics(): Analytics {
+  const none = rateOf(0, 0);
+  const timing = { count: 0, median_days: null, confidence: "low" as const };
+  return {
+    first_applied_on: null, sample_count: 0,
+    outbound: {
+      total: 0, this_week: 0, waiting: 0, replied: none, interviewed: none, ghosted: none, rejected: none,
+      first_reply: timing, rejection: timing, funnel: [], biggest_drop: null,
+    },
+    inbound: { total: 0, taken_up: none, funnel: [] },
+    channels: [],
+    referral: { segments: [], probability_referral_better: null },
+    weeks: { items: [], earlier: 0, undated: 0 },
+  };
+}
+
 export const RULES = {
   since: "2026-08-16", from_hiring_systems: true, keywords: true, label: null, skip_promotions: true, custom_query: null,
 };
@@ -108,6 +133,7 @@ export function fakeCore(
   apps: ApplicationSummary[] = [],
   gmailStart: GmailStatus = gmailStatus(),
   reviewStart: ReviewDetail[] = [],
+  analytics: Analytics = noAnalytics(),
 ) {
   vi.stubEnv("VITE_CORE_URL", "http://127.0.0.1:9");
   vi.stubEnv("VITE_CORE_TOKEN", TOKEN);
@@ -130,6 +156,7 @@ export function fakeCore(
     calls.push({ method, path, body, headers: new Headers(init.headers) });
 
     if (path === "/api/settings") return json(settings);
+    if (path === "/api/analytics") return json(analytics);
     if (path === "/api/gmail/status") return json(gmail);
     if (path === "/api/triage/status" || path === "/api/triage/run") return json(triage());
     if (path === "/api/review") return json({ items: review });
